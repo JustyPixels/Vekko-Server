@@ -43,6 +43,6 @@
 - **`v0.1.4` Patch Release:** Single active call/channel enforcement, fixed blank P2P/SFU screen share & P2P mic audio preservation, real-time screen-share picker, bottom connection status dock + ping graph, bottom user profile pop-up, and upgraded Discord-like marimba ringtone.
 - **Phase 14 — Next-Gen Screen Sharing & Voice Quality (`v0.2.0`, Complete):** Hardware-accelerated Windows Graphics Capture (WGC) up to 60fps, native Rust RNNoise (`nnnoiseless`) noise suppression, True Fullscreen + Picture-in-Picture pop-out watch mode, and separate screen-share audio volume slider.
 - **Phase 15 — Everyday Chat & Social Polish (`v0.3.0`, Complete):** Markdown/code/spoilers, emoji/GIF picker + custom emojis, link embeds, search/pins/threads, clipboard image paste & lightbox.
-- **Phase 16 — Native Desktop Experience (`v0.4.0`, Planned):** Signed auto-updater, system tray + start on boot, `Ctrl+K` quick switcher, global Mute/Deafen/PTT hotkeys.
+- **Phase 16 — Native Desktop Experience (`v0.3.2`, Complete):** SHA-256 verified auto-updater, system tray + start on boot, `Ctrl+K` quick switcher, global Mute/Deafen/PTT hotkeys.
 - **Phase 17 — Community & Server Admin Power (`v0.5.0`, Planned):** Channel categories & reordering, server icons/banners, bans/timeouts/slowmode/audit logs, in-app Server Admin dashboard.
 - **Phase 18 — Self-Hosted Differentiators (`v0.6.0`, Planned):** Multi-server switcher, optional E2EE 1:1 DMs, high-bitrate Opus stereo rooms & zero-restriction self-hosted uploads.
