@@ -40,6 +40,8 @@ pub enum ValidationError {
     InvalidMessageContent,
     #[error("reaction emoji must be 1 to 64 characters without whitespace")]
     InvalidEmoji,
+    #[error("custom emoji name must be 2 to 32 characters using letters, digits, or '_'")]
+    InvalidCustomEmojiName,
 }
 
 pub fn normalize_email(raw: &str) -> Result<String, ValidationError> {
@@ -201,6 +203,19 @@ pub fn validate_emoji(raw: &str) -> Result<String, ValidationError> {
     Ok(trimmed.to_string())
 }
 
+pub fn validate_custom_emoji_name(raw: &str) -> Result<String, ValidationError> {
+    let normalized = raw.trim().trim_matches(':').to_ascii_lowercase();
+    let len = normalized.len();
+    if !(2..=32).contains(&len)
+        || !normalized
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+    {
+        return Err(ValidationError::InvalidCustomEmojiName);
+    }
+    Ok(normalized)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -252,5 +267,17 @@ mod tests {
             Err(ValidationError::InvalidUsername)
         );
         assert!(validate_bio("Hello from Vox!").is_ok());
+        assert_eq!(
+            validate_custom_emoji_name(":Party_Parrot:"),
+            Ok(String::from("party_parrot"))
+        );
+        assert_eq!(
+            validate_custom_emoji_name("a"),
+            Err(ValidationError::InvalidCustomEmojiName)
+        );
+        assert_eq!(
+            validate_custom_emoji_name("bad-name!"),
+            Err(ValidationError::InvalidCustomEmojiName)
+        );
     }
 }

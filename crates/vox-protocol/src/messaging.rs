@@ -47,6 +47,16 @@ pub struct MessageDto {
     pub reactions: Vec<MessageReactionDto>,
     #[serde(default)]
     pub attachments: Vec<AttachmentDto>,
+    #[serde(default)]
+    pub pinned_at: Option<String>,
+    #[serde(default)]
+    pub pinned_by: Option<Uuid>,
+    #[serde(default)]
+    pub thread_root_id: Option<Uuid>,
+    #[serde(default)]
+    pub thread_reply_count: i64,
+    #[serde(default)]
+    pub thread_last_reply_at: Option<String>,
     pub edited_at: Option<String>,
     pub deleted_at: Option<String>,
     pub created_at: String,
@@ -59,12 +69,48 @@ pub struct MessagePageResponse {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct MessageSearchResponse {
+    pub items: Vec<MessageDto>,
+    pub total_estimate: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ThreadResponse {
+    pub root: MessageDto,
+    pub replies: Vec<MessageDto>,
+    pub has_more: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CommunityEmojiDto {
+    pub id: Uuid,
+    pub community_id: Uuid,
+    pub name: String,
+    pub uploader_id: Uuid,
+    pub mime_type: String,
+    pub animated: bool,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct LinkEmbedDto {
+    pub url: String,
+    pub site_name: Option<String>,
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub image_url: Option<String>,
+    pub content_type: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CreateMessageRequest {
     pub content: String,
     pub reply_to_id: Option<Uuid>,
     pub client_nonce: Option<Uuid>,
     #[serde(default)]
     pub attachment_ids: Vec<Uuid>,
+    #[serde(default)]
+    pub thread_root_id: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -168,6 +214,15 @@ pub enum GatewayServerEvent {
         id: Uuid,
         channel_id: Uuid,
         deleted_at: String,
+    },
+    MessagePinUpdate {
+        channel_id: Uuid,
+        message_id: Uuid,
+        pinned_at: Option<String>,
+        pinned_by: Option<Uuid>,
+    },
+    CommunityEmojisUpdate {
+        community_id: Uuid,
     },
     ReactionAdd {
         channel_id: Uuid,

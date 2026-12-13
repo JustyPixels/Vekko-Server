@@ -5,6 +5,8 @@ pub mod calls;
 pub mod channels;
 pub mod communities;
 pub mod dms;
+pub mod embeds;
+pub mod emojis;
 pub mod friends;
 pub mod health;
 pub mod invites;
@@ -156,9 +158,40 @@ pub fn build_router(state: Arc<ServerState>) -> Router {
             get(messages::list_messages).post(messages::create_message),
         )
         .route(
+            "/api/v1/channels/{id}/messages/search",
+            get(messages::search_channel_messages),
+        )
+        .route(
+            "/api/v1/communities/{id}/messages/search",
+            get(messages::search_community_messages),
+        )
+        .route(
+            "/api/v1/channels/{id}/pins",
+            get(messages::list_pinned_messages),
+        )
+        .route(
+            "/api/v1/channels/{id}/pins/{message_id}",
+            put(messages::pin_message).delete(messages::unpin_message),
+        )
+        .route(
+            "/api/v1/channels/{id}/messages/{message_id}/thread",
+            get(messages::get_thread),
+        )
+        .route(
             "/api/v1/channels/{id}/messages/{message_id}",
             patch(messages::edit_message).delete(messages::delete_message),
         )
+        .route(
+            "/api/v1/communities/{id}/emojis",
+            get(emojis::list_community_emojis),
+        )
+        .route(
+            "/api/v1/communities/{id}/emojis/{emoji_id}",
+            delete(emojis::delete_community_emoji),
+        )
+        .route("/api/v1/emojis/{id}/image", get(emojis::get_emoji_image))
+        .route("/api/v1/embeds/preview", get(embeds::fetch_link_preview))
+        .route("/api/v1/embeds/image", get(embeds::proxy_embed_image))
         .route(
             "/api/v1/channels/{id}/messages/{message_id}/reactions/{emoji}",
             put(messages::add_reaction).delete(messages::remove_reaction),
@@ -212,6 +245,10 @@ pub fn build_router(state: Arc<ServerState>) -> Router {
         .route("/api/v1/attachments", post(attachments::upload_attachment))
         .route("/api/v1/users/me/avatar", post(users::upload_avatar))
         .route("/api/v1/users/me/banner", post(users::upload_banner))
+        .route(
+            "/api/v1/communities/{id}/emojis",
+            post(emojis::upload_community_emoji),
+        )
         .layer(DefaultBodyLimit::max(upload_limit))
         .layer(RequestBodyLimitLayer::new(upload_limit));
 

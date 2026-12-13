@@ -38,10 +38,11 @@ pub use health::{
 };
 pub use ids::new_id;
 pub use messaging::{
-    CreateMessageRequest, DmThreadDto, EditMessageRequest, GatewayClientFrame, GatewayHelloData,
-    GatewayInvalidSessionData, GatewayResumeData, GatewayServerEvent, GatewayServerFrame,
-    MarkReadRequest, MessageDto, MessagePageResponse, MessageReactionDto, MessageReplyPreview,
-    OpenDmRequest, OutboxMessageDto, ReadStateDto,
+    CommunityEmojiDto, CreateMessageRequest, DmThreadDto, EditMessageRequest, GatewayClientFrame,
+    GatewayHelloData, GatewayInvalidSessionData, GatewayResumeData, GatewayServerEvent,
+    GatewayServerFrame, LinkEmbedDto, MarkReadRequest, MessageDto, MessagePageResponse,
+    MessageReactionDto, MessageReplyPreview, MessageSearchResponse, OpenDmRequest,
+    OutboxMessageDto, ReadStateDto, ThreadResponse,
 };
 pub use permissions::Permissions;
 pub use redacted::Redacted;

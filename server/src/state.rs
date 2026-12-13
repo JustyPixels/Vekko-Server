@@ -1,6 +1,8 @@
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc, time::Instant};
 
 use sqlx::PgPool;
+use tokio::sync::RwLock;
+use vox_protocol::LinkEmbedDto;
 
 use crate::{
     auth::{crypto::JwtSigner, rate_limit::RateLimiter},
@@ -21,6 +23,7 @@ pub struct ServerState {
     pub gateway: Arc<GatewayHub>,
     pub calls: Arc<CallSignalingManager>,
     pub voice_channels: Arc<VoiceChannelManager>,
+    pub embed_cache: Arc<RwLock<HashMap<String, (Instant, LinkEmbedDto)>>>,
 }
 
 impl ServerState {
@@ -54,6 +57,7 @@ impl ServerState {
             gateway: Arc::new(GatewayHub::new()),
             calls: Arc::new(CallSignalingManager::new()),
             voice_channels: Arc::new(VoiceChannelManager::new()),
+            embed_cache: Arc::new(RwLock::new(HashMap::new())),
         })
     }
 }

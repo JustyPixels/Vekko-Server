@@ -14,20 +14,32 @@ use time::format_description::well_known::Rfc3339;
 use uuid::Uuid;
 use vox_protocol::{
     AttachmentDto, CreateMessageRequest, EditMessageRequest, GatewayServerEvent, MarkReadRequest,
-    MessageDto, MessagePageResponse, MessageReactionDto, MessageReplyPreview, Permissions,
-    ReadStateDto, new_id,
+    MessageDto, MessagePageResponse, MessageReactionDto, MessageReplyPreview,
+    MessageSearchResponse, Permissions, ReadStateDto, ThreadResponse, new_id,
     validation::{validate_emoji, validate_message_content},
 };
 
 use crate::{
-    auth::extractor::AuthenticatedUser, error::AppError, rbac::evaluate_channel_permissions,
-    routes::attachments::AttachmentRow, state::ServerState,
+    auth::extractor::AuthenticatedUser,
+    error::AppError,
+    rbac::{evaluate_channel_permissions, evaluate_community_permissions},
+    routes::attachments::AttachmentRow,
+    state::ServerState,
 };
 
 #[derive(Debug, Deserialize)]
 pub struct ListMessagesQuery {
     pub before: Option<Uuid>,
     pub after: Option<Uuid>,
+    pub limit: Option<i64>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SearchMessagesQuery {
+    pub q: String,
+    pub author_id: Option<Uuid>,
+    pub channel_id: Option<Uuid>,
+    pub has_attachments: Option<bool>,
     pub limit: Option<i64>,
 }
 
@@ -43,6 +55,9 @@ struct MessageRow {
     reply_to_id: Option<Uuid>,
     client_nonce: Option<Uuid>,
     content: String,
+    pinned_at: Option<time::OffsetDateTime>,
+    pinned_by: Option<Uuid>,
+    thread_root_id: Option<Uuid>,
     edited_at: Option<time::OffsetDateTime>,
     deleted_at: Option<time::OffsetDateTime>,
     created_at: time::OffsetDateTime,
@@ -265,6 +280,24 @@ async fn hydrate_messages(
         }
     }
 
+    let thread_stats = sqlx::query_as::<_, (Uuid, i64, Option<time::OffsetDateTime>)>(
+        "SELECT thread_root_id, COUNT(*), MAX(created_at)
+         FROM messages
+         WHERE thread_root_id = ANY($1) AND deleted_at IS NULL
+         GROUP BY thread_root_id",
+    )
+    .bind(&message_ids)
+    .fetch_all(pool)
+    .await?;
+
+    let mut thread_stats_by_root: HashMap<Uuid, (i64, Option<String>)> = HashMap::new();
+    for (root_id, count, last_at) in thread_stats {
+        thread_stats_by_root.insert(
+            root_id,
+            (count, last_at.and_then(|t| t.format(&Rfc3339).ok())),
+        );
+    }
+
     let mut dtos = Vec::with_capacity(rows.len());
     for r in rows {
         let reactions = reactions_by_msg
@@ -278,6 +311,8 @@ async fn hydrate_messages(
             })
             .collect();
         let attachments = attachments_by_msg.remove(&r.id).unwrap_or_default();
+        let (thread_reply_count, thread_last_reply_at) =
+            thread_stats_by_root.remove(&r.id).unwrap_or((0, None));
 
         let mentioned_user_ids = extract_mention_usernames(&r.content)
             .into_iter()
@@ -306,6 +341,11 @@ async fn hydrate_messages(
             mentioned_user_ids,
             reactions,
             attachments,
+            pinned_at: r.pinned_at.and_then(|t| t.format(&Rfc3339).ok()),
+            pinned_by: r.pinned_by,
+            thread_root_id: r.thread_root_id,
+            thread_reply_count,
+            thread_last_reply_at,
             edited_at: r.edited_at.and_then(|t| t.format(&Rfc3339).ok()),
             deleted_at: r.deleted_at.and_then(|t| t.format(&Rfc3339).ok()),
             created_at: r
@@ -329,6 +369,7 @@ async fn load_single_message(
             m.id, m.channel_id, m.author_id,
             u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
             m.reply_to_id, m.client_nonce, m.content,
+            m.pinned_at, m.pinned_by, m.thread_root_id,
             m.edited_at, m.deleted_at, m.created_at
          FROM messages m
          JOIN users u ON u.id = m.author_id
@@ -365,10 +406,11 @@ pub async fn list_messages(
                 m.id, m.channel_id, m.author_id,
                 u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
                 m.reply_to_id, m.client_nonce, m.content,
+                m.pinned_at, m.pinned_by, m.thread_root_id,
                 m.edited_at, m.deleted_at, m.created_at
              FROM messages m
              JOIN users u ON u.id = m.author_id
-             WHERE m.channel_id = $1 AND m.deleted_at IS NULL AND m.id > $2
+             WHERE m.channel_id = $1 AND m.deleted_at IS NULL AND m.thread_root_id IS NULL AND m.id > $2
              ORDER BY m.id ASC
              LIMIT $3",
         )
@@ -384,10 +426,11 @@ pub async fn list_messages(
                 m.id, m.channel_id, m.author_id,
                 u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
                 m.reply_to_id, m.client_nonce, m.content,
+                m.pinned_at, m.pinned_by, m.thread_root_id,
                 m.edited_at, m.deleted_at, m.created_at
              FROM messages m
              JOIN users u ON u.id = m.author_id
-             WHERE m.channel_id = $1 AND m.deleted_at IS NULL AND m.id < $2
+             WHERE m.channel_id = $1 AND m.deleted_at IS NULL AND m.thread_root_id IS NULL AND m.id < $2
              ORDER BY m.id DESC
              LIMIT $3",
         )
@@ -403,10 +446,11 @@ pub async fn list_messages(
                 m.id, m.channel_id, m.author_id,
                 u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
                 m.reply_to_id, m.client_nonce, m.content,
+                m.pinned_at, m.pinned_by, m.thread_root_id,
                 m.edited_at, m.deleted_at, m.created_at
              FROM messages m
              JOIN users u ON u.id = m.author_id
-             WHERE m.channel_id = $1 AND m.deleted_at IS NULL
+             WHERE m.channel_id = $1 AND m.deleted_at IS NULL AND m.thread_root_id IS NULL
              ORDER BY m.id DESC
              LIMIT $2",
         )
@@ -541,10 +585,28 @@ pub async fn create_message(
         }
     }
 
+    if let Some(thread_root_id) = payload.thread_root_id {
+        let valid_root: bool = sqlx::query_scalar(
+            "SELECT EXISTS(
+                SELECT 1 FROM messages
+                WHERE id = $1 AND channel_id = $2 AND deleted_at IS NULL AND thread_root_id IS NULL
+            )",
+        )
+        .bind(thread_root_id)
+        .bind(channel_id)
+        .fetch_one(pool)
+        .await?;
+        if !valid_root {
+            return Err(AppError::Validation(String::from(
+                "Thread root message does not exist in this channel.",
+            )));
+        }
+    }
+
     let message_id = new_id();
     let insert_result = sqlx::query(
-        "INSERT INTO messages (id, channel_id, author_id, reply_to_id, client_nonce, content)
-         VALUES ($1, $2, $3, $4, $5, $6)",
+        "INSERT INTO messages (id, channel_id, author_id, reply_to_id, client_nonce, content, thread_root_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)",
     )
     .bind(message_id)
     .bind(channel_id)
@@ -552,6 +614,7 @@ pub async fn create_message(
     .bind(payload.reply_to_id)
     .bind(client_nonce)
     .bind(&content)
+    .bind(payload.thread_root_id)
     .execute(pool)
     .await;
 
@@ -1042,4 +1105,389 @@ pub async fn list_read_states(
     }
 
     Ok(Json(result))
+}
+
+pub async fn list_pinned_messages(
+    State(state): State<Arc<ServerState>>,
+    user: AuthenticatedUser,
+    Path(channel_id): Path<Uuid>,
+) -> Result<Json<Vec<MessageDto>>, AppError> {
+    let pool = state
+        .db
+        .as_ref()
+        .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database is not configured")))?;
+
+    let (community_id, _) = authorize_channel(pool, channel_id, user.user_id, None, false).await?;
+
+    let rows = sqlx::query_as::<_, MessageRow>(
+        "SELECT
+            m.id, m.channel_id, m.author_id,
+            u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
+            m.reply_to_id, m.client_nonce, m.content,
+            m.pinned_at, m.pinned_by, m.thread_root_id,
+            m.edited_at, m.deleted_at, m.created_at
+         FROM messages m
+         JOIN users u ON u.id = m.author_id
+         WHERE m.channel_id = $1 AND m.pinned_at IS NOT NULL AND m.deleted_at IS NULL
+         ORDER BY m.pinned_at DESC
+         LIMIT 50",
+    )
+    .bind(channel_id)
+    .fetch_all(pool)
+    .await?;
+
+    let items = hydrate_messages(pool, user.user_id, community_id, rows).await?;
+    Ok(Json(items))
+}
+
+pub async fn pin_message(
+    State(state): State<Arc<ServerState>>,
+    user: AuthenticatedUser,
+    Path((channel_id, message_id)): Path<(Uuid, Uuid)>,
+) -> Result<Json<MessageDto>, AppError> {
+    let pool = state
+        .db
+        .as_ref()
+        .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database is not configured")))?;
+
+    let (community_id, perms) =
+        authorize_channel(pool, channel_id, user.user_id, None, true).await?;
+    if community_id.is_some() && !perms.contains(Permissions::MANAGE_MESSAGES) {
+        return Err(AppError::Forbidden(String::from(
+            "Missing MANAGE_MESSAGES permission to pin messages.",
+        )));
+    }
+
+    let pin_count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM messages
+         WHERE channel_id = $1 AND pinned_at IS NOT NULL AND deleted_at IS NULL",
+    )
+    .bind(channel_id)
+    .fetch_one(pool)
+    .await?;
+
+    if pin_count >= 50 {
+        return Err(AppError::Validation(String::from(
+            "A channel can have at most 50 pinned messages.",
+        )));
+    }
+
+    let updated: Option<time::OffsetDateTime> = sqlx::query_scalar(
+        "UPDATE messages
+         SET pinned_at = COALESCE(pinned_at, NOW()),
+             pinned_by = COALESCE(pinned_by, $3)
+         WHERE id = $1 AND channel_id = $2 AND deleted_at IS NULL
+         RETURNING pinned_at",
+    )
+    .bind(message_id)
+    .bind(channel_id)
+    .bind(user.user_id)
+    .fetch_optional(pool)
+    .await?;
+
+    let Some(pinned_ts) = updated else {
+        return Err(AppError::NotFound);
+    };
+
+    let dto = load_single_message(pool, message_id, user.user_id, community_id).await?;
+    state
+        .gateway
+        .broadcast_to_channel(
+            pool,
+            channel_id,
+            GatewayServerEvent::MessagePinUpdate {
+                channel_id,
+                message_id,
+                pinned_at: pinned_ts.format(&Rfc3339).ok(),
+                pinned_by: dto.pinned_by,
+            },
+        )
+        .await;
+
+    Ok(Json(dto))
+}
+
+pub async fn unpin_message(
+    State(state): State<Arc<ServerState>>,
+    user: AuthenticatedUser,
+    Path((channel_id, message_id)): Path<(Uuid, Uuid)>,
+) -> Result<StatusCode, AppError> {
+    let pool = state
+        .db
+        .as_ref()
+        .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database is not configured")))?;
+
+    let (community_id, perms) =
+        authorize_channel(pool, channel_id, user.user_id, None, true).await?;
+    if community_id.is_some() && !perms.contains(Permissions::MANAGE_MESSAGES) {
+        return Err(AppError::Forbidden(String::from(
+            "Missing MANAGE_MESSAGES permission to unpin messages.",
+        )));
+    }
+
+    let result = sqlx::query(
+        "UPDATE messages
+         SET pinned_at = NULL, pinned_by = NULL
+         WHERE id = $1 AND channel_id = $2 AND deleted_at IS NULL",
+    )
+    .bind(message_id)
+    .bind(channel_id)
+    .execute(pool)
+    .await?;
+
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound);
+    }
+
+    state
+        .gateway
+        .broadcast_to_channel(
+            pool,
+            channel_id,
+            GatewayServerEvent::MessagePinUpdate {
+                channel_id,
+                message_id,
+                pinned_at: None,
+                pinned_by: None,
+            },
+        )
+        .await;
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn get_thread(
+    State(state): State<Arc<ServerState>>,
+    user: AuthenticatedUser,
+    Path((channel_id, message_id)): Path<(Uuid, Uuid)>,
+    Query(query): Query<ListMessagesQuery>,
+) -> Result<Json<ThreadResponse>, AppError> {
+    let pool = state
+        .db
+        .as_ref()
+        .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database is not configured")))?;
+
+    let (community_id, _) = authorize_channel(pool, channel_id, user.user_id, None, false).await?;
+
+    let root = load_single_message(pool, message_id, user.user_id, community_id).await?;
+    if root.channel_id != channel_id || root.deleted_at.is_some() || root.thread_root_id.is_some() {
+        return Err(AppError::NotFound);
+    }
+
+    let limit = query.limit.unwrap_or(50).clamp(1, 100);
+    let fetch_limit = limit + 1;
+
+    let mut rows = if let Some(before) = query.before {
+        let mut r = sqlx::query_as::<_, MessageRow>(
+            "SELECT
+                m.id, m.channel_id, m.author_id,
+                u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
+                m.reply_to_id, m.client_nonce, m.content,
+                m.pinned_at, m.pinned_by, m.thread_root_id,
+                m.edited_at, m.deleted_at, m.created_at
+             FROM messages m
+             JOIN users u ON u.id = m.author_id
+             WHERE m.channel_id = $1 AND m.thread_root_id = $2 AND m.deleted_at IS NULL AND m.id < $3
+             ORDER BY m.id DESC
+             LIMIT $4",
+        )
+        .bind(channel_id)
+        .bind(message_id)
+        .bind(before)
+        .bind(fetch_limit)
+        .fetch_all(pool)
+        .await?;
+        r.reverse();
+        r
+    } else {
+        sqlx::query_as::<_, MessageRow>(
+            "SELECT
+                m.id, m.channel_id, m.author_id,
+                u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
+                m.reply_to_id, m.client_nonce, m.content,
+                m.pinned_at, m.pinned_by, m.thread_root_id,
+                m.edited_at, m.deleted_at, m.created_at
+             FROM messages m
+             JOIN users u ON u.id = m.author_id
+             WHERE m.channel_id = $1 AND m.thread_root_id = $2 AND m.deleted_at IS NULL
+             ORDER BY m.id ASC
+             LIMIT $3",
+        )
+        .bind(channel_id)
+        .bind(message_id)
+        .bind(fetch_limit)
+        .fetch_all(pool)
+        .await?
+    };
+
+    let has_more = rows.len() as i64 > limit;
+    if has_more {
+        rows.truncate(limit as usize);
+    }
+
+    let replies = hydrate_messages(pool, user.user_id, community_id, rows).await?;
+    Ok(Json(ThreadResponse {
+        root,
+        replies,
+        has_more,
+    }))
+}
+
+fn validate_search_term(raw: &str) -> Result<String, AppError> {
+    let trimmed = raw.trim();
+    let len = trimmed.chars().count();
+    if !(1..=120).contains(&len) {
+        return Err(AppError::Validation(String::from(
+            "Search query must be between 1 and 120 characters.",
+        )));
+    }
+    Ok(trimmed.to_string())
+}
+
+pub async fn search_channel_messages(
+    State(state): State<Arc<ServerState>>,
+    user: AuthenticatedUser,
+    Path(channel_id): Path<Uuid>,
+    Query(query): Query<SearchMessagesQuery>,
+) -> Result<Json<MessageSearchResponse>, AppError> {
+    let pool = state
+        .db
+        .as_ref()
+        .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database is not configured")))?;
+
+    let (community_id, _) = authorize_channel(pool, channel_id, user.user_id, None, false).await?;
+    let term = validate_search_term(&query.q)?;
+    let ilike_pat = format!("%{}%", term.replace('%', "\\%").replace('_', "\\_"));
+    let limit = query.limit.unwrap_or(25).clamp(1, 50);
+
+    let rows = sqlx::query_as::<_, MessageRow>(
+        "SELECT
+            m.id, m.channel_id, m.author_id,
+            u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
+            m.reply_to_id, m.client_nonce, m.content,
+            m.pinned_at, m.pinned_by, m.thread_root_id,
+            m.edited_at, m.deleted_at, m.created_at
+         FROM messages m
+         JOIN users u ON u.id = m.author_id
+         WHERE m.channel_id = $1
+           AND m.deleted_at IS NULL
+           AND (
+               to_tsvector('english', m.content) @@ websearch_to_tsquery('english', $2)
+               OR m.content ILIKE $3 ESCAPE '\\'
+           )
+           AND ($4::uuid IS NULL OR m.author_id = $4)
+           AND (
+               $5::boolean IS DISTINCT FROM TRUE
+               OR EXISTS(SELECT 1 FROM attachments a WHERE a.message_id = m.id)
+           )
+         ORDER BY m.id DESC
+         LIMIT $6",
+    )
+    .bind(channel_id)
+    .bind(&term)
+    .bind(&ilike_pat)
+    .bind(query.author_id)
+    .bind(query.has_attachments)
+    .bind(limit)
+    .fetch_all(pool)
+    .await?;
+
+    let items = hydrate_messages(pool, user.user_id, community_id, rows).await?;
+    let total_estimate = items.len() as i64;
+    Ok(Json(MessageSearchResponse {
+        items,
+        total_estimate,
+    }))
+}
+
+pub async fn search_community_messages(
+    State(state): State<Arc<ServerState>>,
+    user: AuthenticatedUser,
+    Path(community_id): Path<Uuid>,
+    Query(query): Query<SearchMessagesQuery>,
+) -> Result<Json<MessageSearchResponse>, AppError> {
+    let pool = state
+        .db
+        .as_ref()
+        .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database is not configured")))?;
+
+    evaluate_community_permissions(pool, community_id, user.user_id).await?;
+    let term = validate_search_term(&query.q)?;
+    let ilike_pat = format!("%{}%", term.replace('%', "\\%").replace('_', "\\_"));
+    let limit = query.limit.unwrap_or(25).clamp(1, 50);
+
+    let channel_ids: Vec<Uuid> = if let Some(cid) = query.channel_id {
+        if authorize_channel(pool, cid, user.user_id, None, false)
+            .await?
+            .0
+            != Some(community_id)
+        {
+            return Err(AppError::Forbidden(String::from(
+                "Channel does not belong to this community.",
+            )));
+        }
+        vec![cid]
+    } else {
+        let all_ids: Vec<Uuid> =
+            sqlx::query_scalar("SELECT id FROM channels WHERE community_id = $1 AND kind = 'text'")
+                .bind(community_id)
+                .fetch_all(pool)
+                .await?;
+        let mut allowed = Vec::new();
+        for cid in all_ids {
+            if authorize_channel(pool, cid, user.user_id, None, false)
+                .await
+                .is_ok()
+            {
+                allowed.push(cid);
+            }
+        }
+        allowed
+    };
+
+    if channel_ids.is_empty() {
+        return Ok(Json(MessageSearchResponse {
+            items: Vec::new(),
+            total_estimate: 0,
+        }));
+    }
+
+    let rows = sqlx::query_as::<_, MessageRow>(
+        "SELECT
+            m.id, m.channel_id, m.author_id,
+            u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
+            m.reply_to_id, m.client_nonce, m.content,
+            m.pinned_at, m.pinned_by, m.thread_root_id,
+            m.edited_at, m.deleted_at, m.created_at
+         FROM messages m
+         JOIN users u ON u.id = m.author_id
+         WHERE m.channel_id = ANY($1)
+           AND m.deleted_at IS NULL
+           AND (
+               to_tsvector('english', m.content) @@ websearch_to_tsquery('english', $2)
+               OR m.content ILIKE $3 ESCAPE '\\'
+           )
+           AND ($4::uuid IS NULL OR m.author_id = $4)
+           AND (
+               $5::boolean IS DISTINCT FROM TRUE
+               OR EXISTS(SELECT 1 FROM attachments a WHERE a.message_id = m.id)
+           )
+         ORDER BY m.id DESC
+         LIMIT $6",
+    )
+    .bind(&channel_ids)
+    .bind(&term)
+    .bind(&ilike_pat)
+    .bind(query.author_id)
+    .bind(query.has_attachments)
+    .bind(limit)
+    .fetch_all(pool)
+    .await?;
+
+    let items = hydrate_messages(pool, user.user_id, Some(community_id), rows).await?;
+    let total_estimate = items.len() as i64;
+    Ok(Json(MessageSearchResponse {
+        items,
+        total_estimate,
+    }))
 }

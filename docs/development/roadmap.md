@@ -34,7 +34,7 @@
 | Phase | Title | Status | Target | Key Deliverables |
 | --- | --- | --- | --- | --- |
 | **14** | **Next-Gen Screen Sharing & Voice Quality** | **Complete** | `v0.2.0` | Windows Graphics Capture (WGC) 60fps D3D11 pipeline, native Rust RNNoise (`nnnoiseless`) AI noise suppression, True Fullscreen + Picture-in-Picture watch mode, separate screen-share audio volume slider |
-| **15** | **Everyday Chat & Social Polish** | Planned | `v0.3.0` | Full Markdown + syntax-highlighted code blocks + spoilers, built-in Emoji & GIF picker + custom server emojis, privacy-proxied link embeds, PostgreSQL full-text message search, pinned messages, threads, `Ctrl+V` image paste & lightbox |
+| **15** | **Everyday Chat & Social Polish** | **Complete** | `v0.3.0` | Full Markdown + syntax-highlighted code blocks + spoilers, built-in Emoji & GIF picker + custom server emojis, privacy-proxied link embeds, PostgreSQL full-text message search, pinned messages, threads, `Ctrl+V` image paste & lightbox |
 | **16** | **Native Desktop Experience** | Planned | `v0.4.0` | In-app signed auto-updater, system tray + minimize-to-tray + launch on boot, `Ctrl+K` quick switcher, customizable global Mute/Deafen/PTT hotkeys |
 | **17** | **Community & Server Admin Power** | Planned | `v0.5.0` | Collapsible channel categories + drag-and-drop reordering, community icons & banners, moderation (bans, timeouts, slowmode, audit log viewer), in-app Server Admin dashboard |
 | **18** | **Self-Hosted Differentiators** | Planned | `v0.6.0` | Multi-server account switcher, optional E2EE 1:1 DMs, high-bitrate 128–256 kbps Opus stereo rooms & unrestricted self-hosted upload limits |
