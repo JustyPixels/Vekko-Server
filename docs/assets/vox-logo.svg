@@ -1,17 +1,96 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
-  <defs>
-    <linearGradient id="vox-bg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#14b8a6" />
-      <stop offset="100%" stop-color="#0f766e" />
-    </linearGradient>
-    <linearGradient id="vox-wave" x1="36" y1="40" x2="92" y2="92" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="100%" stop-color="#ccfbf1" />
-    </linearGradient>
-  </defs>
-  <rect x="8" y="8" width="112" height="112" rx="28" fill="#0b0e14" stroke="#1e293b" stroke-width="3" />
-  <rect x="16" y="16" width="96" height="96" rx="22" fill="url(#vox-bg)" fill-opacity="0.16" />
-  <path d="M36 42L64 88L92 42" stroke="url(#vox-wave)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M50 42L64 65L78 42" stroke="#2dd4bf" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />
-  <circle cx="96" cy="32" r="6" fill="#2dd4bf" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <title>Vox App Icon</title>
+  <rect width="512" height="512" rx="116" fill="#494CD1" />
+  <g transform="translate(256 256) scale(0.78) translate(-256 -265)">
+    <path fill="#FFFFFF" fill-rule="evenodd" d="
+      M 178 134
+      C 146 92 104 68 82 78
+      C 54 90 48 152 64 218
+      C 48 242 40 266 44 282
+      C 30 302 22 324 28 338
+      C 42 342 54 338 66 332
+      C 54 352 46 372 52 384
+      C 66 388 80 382 94 374
+      C 112 426 172 452 256 452
+      C 340 452 400 426 418 374
+      C 432 382 446 388 460 384
+      C 466 372 458 352 446 332
+      C 458 338 470 342 484 338
+      C 490 324 482 302 468 282
+      C 472 266 464 242 448 218
+      C 464 152 458 90 430 78
+      C 408 68 366 92 334 134
+      L 292 186
+      C 278 202 268 206 256 206
+      C 244 206 234 202 220 186
+      Z
+
+      M 96 112
+      C 118 106 146 130 158 164
+      L 142 168
+      L 150 184
+      L 132 184
+      L 138 200
+      C 122 204 106 212 94 222
+      C 82 180 80 122 96 112
+      Z
+
+      M 416 112
+      C 394 106 366 130 354 164
+      L 370 168
+      L 362 184
+      L 380 184
+      L 374 200
+      C 390 204 406 212 418 222
+      C 430 180 432 122 416 112
+      Z
+
+      M 256 206
+      L 216 206
+      C 148 206 108 242 108 304
+      C 108 366 154 402 256 402
+      C 358 402 404 366 404 304
+      C 404 242 364 206 296 206
+      Z
+
+      M 256 226
+      L 294 226
+      C 350 226 382 254 382 304
+      C 382 354 346 382 256 382
+      C 166 382 130 354 130 304
+      C 130 254 162 226 218 226
+      Z
+
+      M 196 248
+      C 210 248 218 260 218 279
+      C 218 298 210 310 196 310
+      C 182 310 174 298 174 279
+      C 174 260 182 248 196 248
+      Z
+
+      M 316 248
+      C 330 248 338 260 338 279
+      C 338 298 330 310 316 310
+      C 302 310 294 298 294 279
+      C 294 260 302 248 316 248
+      Z
+
+      M 222 330
+      C 216 326 207 333 213 341
+      C 228 361 284 361 299 341
+      C 305 333 296 326 290 330
+      C 277 344 235 344 222 330
+      Z
+    " />
+    <path fill="#FFFFFF" d="
+      M 256 106
+      C 282 106 306 110 322 118
+      L 284 168
+      C 274 180 266 184 256 184
+      C 246 184 238 180 228 168
+      L 190 118
+      C 206 110 230 106 256 106
+      Z
+    " />
+  </g>
 </svg>
