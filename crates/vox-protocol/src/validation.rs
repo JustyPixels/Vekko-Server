@@ -48,6 +48,8 @@ pub enum ValidationError {
     InvalidSlowmode,
     #[error("timeout duration must be between 0 and 2419200 seconds")]
     InvalidTimeoutDuration,
+    #[error("profile style contains an unsupported option or invalid hex color")]
+    InvalidProfileStyle,
 }
 
 pub fn normalize_email(raw: &str) -> Result<String, ValidationError> {
@@ -243,6 +245,72 @@ pub fn validate_timeout_seconds(seconds: i64) -> Result<i64, ValidationError> {
         return Err(ValidationError::InvalidTimeoutDuration);
     }
     Ok(seconds)
+}
+
+pub fn validate_profile_style(
+    style: &crate::auth::ProfileStyleDto,
+) -> Result<crate::auth::ProfileStyleDto, ValidationError> {
+    let font = match style.font.as_deref() {
+        Some(f) if matches!(f, "default" | "serif" | "mono" | "display" | "rounded") => {
+            Some(f.to_string())
+        }
+        Some(_) => return Err(ValidationError::InvalidProfileStyle),
+        None => None,
+    };
+
+    let border_style = match style.border_style.as_deref() {
+        Some(b) if matches!(b, "default" | "accent" | "glow" | "gradient" | "double") => {
+            Some(b.to_string())
+        }
+        Some(_) => return Err(ValidationError::InvalidProfileStyle),
+        None => None,
+    };
+
+    let border_color = match style.border_color.as_deref().map(str::trim) {
+        Some("") | None => None,
+        Some(hex)
+            if hex.len() == 7
+                && hex.starts_with('#')
+                && hex[1..].bytes().all(|b| b.is_ascii_hexdigit()) =>
+        {
+            Some(hex.to_ascii_lowercase())
+        }
+        Some(_) => return Err(ValidationError::InvalidProfileStyle),
+    };
+
+    let overlay = match style.overlay.as_deref() {
+        Some(o)
+            if matches!(
+                o,
+                "none" | "midnight" | "aurora" | "sunset" | "forest" | "glass"
+            ) =>
+        {
+            Some(o.to_string())
+        }
+        Some(_) => return Err(ValidationError::InvalidProfileStyle),
+        None => None,
+    };
+
+    let animation = match style.animation.as_deref() {
+        Some(a)
+            if matches!(
+                a,
+                "none" | "shimmer" | "float_glow" | "pulse_border" | "prism"
+            ) =>
+        {
+            Some(a.to_string())
+        }
+        Some(_) => return Err(ValidationError::InvalidProfileStyle),
+        None => None,
+    };
+
+    Ok(crate::auth::ProfileStyleDto {
+        font,
+        border_style,
+        border_color,
+        overlay,
+        animation,
+    })
 }
 
 #[cfg(test)]

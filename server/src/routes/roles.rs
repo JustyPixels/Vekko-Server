@@ -308,13 +308,13 @@ pub async fn kick_member(
         .as_ref()
         .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database unavailable.")))?;
 
-    require_community_permission(
-        pool,
-        community_id,
-        auth.user_id,
-        Permissions::MANAGE_MEMBERS,
-    )
-    .await?;
+    let perms =
+        crate::rbac::evaluate_community_permissions(pool, community_id, auth.user_id).await?;
+    if !perms.contains(Permissions::KICK_MEMBERS) && !perms.contains(Permissions::MANAGE_MEMBERS) {
+        return Err(AppError::Forbidden(String::from(
+            "KICK_MEMBERS or MANAGE_MEMBERS permission is required.",
+        )));
+    }
 
     let owner_id: Uuid = sqlx::query_scalar("SELECT owner_id FROM communities WHERE id = $1")
         .bind(community_id)

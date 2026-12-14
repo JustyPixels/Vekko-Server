@@ -9,9 +9,11 @@ use axum::{
 };
 use uuid::Uuid;
 use vox_protocol::{
-    NotificationPreferencesDto, PublicUserProfile, UpdateProfileRequest, UserProfile, new_id,
+    NotificationPreferencesDto, ProfileStyleDto, PublicUserProfile, UpdateProfileRequest,
+    UserProfile, new_id,
     validation::{
-        validate_bio, validate_display_name, validate_status, validate_user_tag, validate_username,
+        validate_bio, validate_display_name, validate_profile_style, validate_status,
+        validate_user_tag, validate_username,
     },
 };
 
@@ -34,6 +36,7 @@ pub struct UserRow {
     pub avatar_key: Option<String>,
     pub banner_key: Option<String>,
     pub bio: Option<String>,
+    pub profile_style: serde_json::Value,
     pub email_verified: bool,
     pub status: String,
     pub custom_status: Option<String>,
@@ -42,6 +45,8 @@ pub struct UserRow {
 
 impl From<UserRow> for UserProfile {
     fn from(row: UserRow) -> Self {
+        let profile_style: ProfileStyleDto =
+            serde_json::from_value(row.profile_style).unwrap_or_default();
         Self {
             id: row.id,
             email: row.email,
@@ -51,6 +56,7 @@ impl From<UserRow> for UserProfile {
             avatar_key: row.avatar_key,
             banner_key: row.banner_key,
             bio: row.bio,
+            profile_style,
             email_verified: row.email_verified,
             status: row.status,
             custom_status: row.custom_status,
@@ -68,6 +74,7 @@ struct PublicUserRow {
     avatar_key: Option<String>,
     banner_key: Option<String>,
     bio: Option<String>,
+    profile_style: serde_json::Value,
     custom_status: Option<String>,
 }
 
@@ -82,7 +89,7 @@ pub async fn get_me(
 
     let row: UserRow = sqlx::query_as(
         r#"
-        SELECT id, email, username, tag, display_name, avatar_key, banner_key, bio, email_verified, status, custom_status, is_server_admin
+        SELECT id, email, username, tag, display_name, avatar_key, banner_key, bio, profile_style, email_verified, status, custom_status, is_server_admin
         FROM users
         WHERE id = $1
         "#,
@@ -106,7 +113,7 @@ pub async fn get_public_profile(
 
     let row: PublicUserRow = sqlx::query_as(
         r#"
-        SELECT id, username, tag, display_name, avatar_key, banner_key, bio, custom_status
+        SELECT id, username, tag, display_name, avatar_key, banner_key, bio, profile_style, custom_status
         FROM users
         WHERE id = $1
         "#,
@@ -117,6 +124,8 @@ pub async fn get_public_profile(
     .ok_or(AppError::NotFound)?;
 
     let live_status = state.gateway.effective_status(row.id).await;
+    let profile_style: ProfileStyleDto =
+        serde_json::from_value(row.profile_style).unwrap_or_default();
     Ok(Json(PublicUserProfile {
         id: row.id,
         username: row.username,
@@ -125,6 +134,7 @@ pub async fn get_public_profile(
         avatar_key: row.avatar_key,
         banner_key: row.banner_key,
         bio: row.bio,
+        profile_style,
         status: live_status,
         custom_status: row.custom_status,
     }))
@@ -176,6 +186,18 @@ pub async fn update_me(
         trimmed.chars().take(128).collect::<String>()
     });
 
+    let profile_style_json = match payload.profile_style {
+        Some(raw) => {
+            let validated =
+                validate_profile_style(&raw).map_err(|e| AppError::Validation(e.to_string()))?;
+            Some(
+                serde_json::to_value(validated)
+                    .map_err(|e| AppError::Internal(format!("Invalid profile_style: {e}")))?,
+            )
+        }
+        None => None,
+    };
+
     if username.is_some() || tag.is_some() {
         let (cur_username, cur_tag): (String, String) =
             sqlx::query_as("SELECT username, tag FROM users WHERE id = $1")
@@ -212,9 +234,10 @@ pub async fn update_me(
             bio = CASE WHEN $5 THEN $6 ELSE bio END,
             status = COALESCE($7, status),
             custom_status = CASE WHEN $8 THEN $9 ELSE custom_status END,
+            profile_style = COALESCE($10, profile_style),
             updated_at = NOW()
         WHERE id = $1
-        RETURNING id, email, username, tag, display_name, avatar_key, banner_key, bio, email_verified, status, custom_status, is_server_admin
+        RETURNING id, email, username, tag, display_name, avatar_key, banner_key, bio, profile_style, email_verified, status, custom_status, is_server_admin
         "#,
     )
     .bind(auth.user_id)
@@ -226,6 +249,7 @@ pub async fn update_me(
     .bind(status)
     .bind(custom_status.is_some())
     .bind(custom_status.filter(|s| !s.is_empty()))
+    .bind(profile_style_json)
     .fetch_one(pool)
     .await
     .map_err(|e| match &e {

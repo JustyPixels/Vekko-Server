@@ -16,7 +16,7 @@ use vox_protocol::{AttachmentDto, Permissions, new_id};
 use crate::{
     attachments::{
         AttachmentScanner, NoOpScanner, compute_sha256_hex, detect_and_validate_mime,
-        is_inline_image_mime, sanitize_filename, storage_path,
+        is_inline_image_mime, is_inline_media_mime, sanitize_filename, storage_path,
     },
     auth::extractor::AuthenticatedUser,
     error::AppError,
@@ -213,7 +213,7 @@ pub async fn download_attachment(
         .map_err(|_| AppError::NotFound)?;
 
     let safe_name = sanitize_filename(&row.original_name);
-    let inline_allowed = query.inline.unwrap_or(false) && is_inline_image_mime(&row.mime_type);
+    let inline_allowed = query.inline.unwrap_or(false) && is_inline_media_mime(&row.mime_type);
     let disposition = if inline_allowed {
         format!("inline; filename=\"{safe_name}\"")
     } else {

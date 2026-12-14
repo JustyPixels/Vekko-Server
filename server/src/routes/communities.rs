@@ -78,6 +78,7 @@ struct MemberRow {
     avatar_key: Option<String>,
     banner_key: Option<String>,
     bio: Option<String>,
+    profile_style: serde_json::Value,
     nickname: Option<String>,
     status: String,
     custom_status: Option<String>,
@@ -147,7 +148,7 @@ pub async fn load_community_details(
 
     let member_rows: Vec<MemberRow> = sqlx::query_as(
         r#"
-        SELECT u.id AS user_id, u.username, u.tag, u.display_name, u.avatar_key, u.banner_key, u.bio, cm.nickname, u.status, u.custom_status, cm.timed_out_until
+        SELECT u.id AS user_id, u.username, u.tag, u.display_name, u.avatar_key, u.banner_key, u.bio, u.profile_style, cm.nickname, u.status, u.custom_status, cm.timed_out_until
         FROM community_members cm
         JOIN users u ON u.id = cm.user_id
         WHERE cm.community_id = $1
@@ -218,6 +219,7 @@ pub async fn load_community_details(
                 avatar_key: m.avatar_key,
                 banner_key: m.banner_key,
                 bio: m.bio,
+                profile_style: serde_json::from_value(m.profile_style).unwrap_or_default(),
                 nickname: m.nickname,
                 status: m.status,
                 custom_status: m.custom_status,

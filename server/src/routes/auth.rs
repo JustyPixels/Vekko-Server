@@ -37,6 +37,7 @@ struct AuthUserRow {
     avatar_key: Option<String>,
     banner_key: Option<String>,
     bio: Option<String>,
+    profile_style: serde_json::Value,
     password_hash: String,
     email_verified: bool,
     status: String,
@@ -46,6 +47,7 @@ struct AuthUserRow {
 
 impl From<AuthUserRow> for UserProfile {
     fn from(row: AuthUserRow) -> Self {
+        let profile_style = serde_json::from_value(row.profile_style).unwrap_or_default();
         Self {
             id: row.id,
             email: row.email,
@@ -55,6 +57,7 @@ impl From<AuthUserRow> for UserProfile {
             avatar_key: row.avatar_key,
             banner_key: row.banner_key,
             bio: row.bio,
+            profile_style,
             email_verified: row.email_verified,
             status: row.status,
             custom_status: row.custom_status,
@@ -459,7 +462,7 @@ pub async fn verify_email(
 
     let user: Option<UserRow> = sqlx::query_as(
         r#"
-        SELECT id, email, username, tag, display_name, avatar_key, banner_key, bio, email_verified, status, custom_status, is_server_admin
+        SELECT id, email, username, tag, display_name, avatar_key, banner_key, bio, profile_style, email_verified, status, custom_status, is_server_admin
         FROM users
         WHERE email = $1
         "#,
@@ -481,7 +484,7 @@ pub async fn verify_email(
         UPDATE users
         SET email_verified = TRUE, status = 'online', updated_at = NOW()
         WHERE id = $1
-        RETURNING id, email, username, tag, display_name, avatar_key, banner_key, bio, email_verified, status, custom_status, is_server_admin
+        RETURNING id, email, username, tag, display_name, avatar_key, banner_key, bio, profile_style, email_verified, status, custom_status, is_server_admin
         "#,
     )
     .bind(user.id)
@@ -537,7 +540,7 @@ pub async fn login(
 
     let row: Option<AuthUserRow> = sqlx::query_as(
         r#"
-        SELECT id, email, username, tag, display_name, avatar_key, banner_key, bio, password_hash, email_verified, status, custom_status, is_server_admin
+        SELECT id, email, username, tag, display_name, avatar_key, banner_key, bio, profile_style, password_hash, email_verified, status, custom_status, is_server_admin
         FROM users
         WHERE email = $1
         "#,
@@ -628,7 +631,7 @@ pub async fn refresh(
 
     let user: UserRow = sqlx::query_as(
         r#"
-        SELECT id, email, username, tag, display_name, avatar_key, banner_key, bio, email_verified, status, custom_status, is_server_admin
+        SELECT id, email, username, tag, display_name, avatar_key, banner_key, bio, profile_style, email_verified, status, custom_status, is_server_admin
         FROM users
         WHERE id = $1
         "#,

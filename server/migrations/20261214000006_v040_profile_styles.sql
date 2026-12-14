@@ -1,0 +1,2 @@
+ALTER TABLE users
+ADD COLUMN IF NOT EXISTS profile_style JSONB NOT NULL DEFAULT '{}'::jsonb;

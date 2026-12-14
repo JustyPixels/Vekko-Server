@@ -26,6 +26,17 @@ impl Permissions {
     pub const DEAFEN_MEMBERS: Self = Self(1 << 16);
     pub const MOVE_MEMBERS: Self = Self(1 << 17);
     pub const ATTACH_FILES: Self = Self(1 << 18);
+    pub const KICK_MEMBERS: Self = Self(1 << 19);
+    pub const BAN_MEMBERS: Self = Self(1 << 20);
+    pub const MODERATE_MEMBERS: Self = Self(1 << 21);
+    pub const VIEW_AUDIT_LOG: Self = Self(1 << 22);
+    pub const MANAGE_EMOJIS: Self = Self(1 << 23);
+    pub const MANAGE_NICKNAMES: Self = Self(1 << 24);
+    pub const CHANGE_NICKNAME: Self = Self(1 << 25);
+    pub const ADD_REACTIONS: Self = Self(1 << 26);
+    pub const READ_MESSAGE_HISTORY: Self = Self(1 << 27);
+    pub const EMBED_LINKS: Self = Self(1 << 28);
+    pub const PRIORITY_SPEAKER: Self = Self(1 << 29);
 
     pub const DEFAULT_MEMBER: Self = Self(
         Self::CREATE_INVITE.0
@@ -35,7 +46,11 @@ impl Permissions {
             | Self::CONNECT_VOICE.0
             | Self::SPEAK.0
             | Self::SHARE_SCREEN.0
-            | Self::USE_CAMERA.0,
+            | Self::USE_CAMERA.0
+            | Self::CHANGE_NICKNAME.0
+            | Self::ADD_REACTIONS.0
+            | Self::READ_MESSAGE_HISTORY.0
+            | Self::EMBED_LINKS.0,
     );
 
     #[must_use]
@@ -104,5 +119,28 @@ mod tests {
         assert!(!updated.contains(Permissions::SEND_MESSAGES));
         assert!(updated.contains(Permissions::CONNECT_VOICE));
         assert!(updated.contains(Permissions::SPEAK));
+    }
+
+    #[test]
+    fn extended_rbac_permissions_are_distinct_and_admin_bypassed() {
+        let extended = [
+            Permissions::KICK_MEMBERS,
+            Permissions::BAN_MEMBERS,
+            Permissions::MODERATE_MEMBERS,
+            Permissions::VIEW_AUDIT_LOG,
+            Permissions::MANAGE_EMOJIS,
+            Permissions::MANAGE_NICKNAMES,
+            Permissions::CHANGE_NICKNAME,
+            Permissions::ADD_REACTIONS,
+            Permissions::READ_MESSAGE_HISTORY,
+            Permissions::EMBED_LINKS,
+            Permissions::PRIORITY_SPEAKER,
+        ];
+        for perm in extended {
+            assert!(Permissions::ADMINISTRATOR.contains(perm));
+            assert_ne!(perm.bits(), 0);
+        }
+        assert!(Permissions::DEFAULT_MEMBER.contains(Permissions::ADD_REACTIONS));
+        assert!(!Permissions::DEFAULT_MEMBER.contains(Permissions::BAN_MEMBERS));
     }
 }

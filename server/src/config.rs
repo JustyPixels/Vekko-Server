@@ -177,6 +177,12 @@ impl Default for AttachmentConfig {
     }
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct GifConfig {
+    pub klipy_api_key: Option<Redacted<String>>,
+    pub giphy_api_key: Option<Redacted<String>>,
+}
+
 #[derive(Debug, Clone)]
 pub struct ServerConfig {
     pub bind_addr: SocketAddr,
@@ -194,6 +200,7 @@ pub struct ServerConfig {
     pub turn: TurnConfig,
     pub livekit: LiveKitConfig,
     pub attachments: AttachmentConfig,
+    pub gifs: GifConfig,
 }
 
 impl Default for ServerConfig {
@@ -214,6 +221,7 @@ impl Default for ServerConfig {
             turn: TurnConfig::default(),
             livekit: LiveKitConfig::default(),
             attachments: AttachmentConfig::default(),
+            gifs: GifConfig::default(),
         }
     }
 }
@@ -439,6 +447,14 @@ impl ServerConfig {
                     "VOX_ALLOW_EXECUTABLES",
                     default.attachments.allow_executables,
                 ),
+            },
+            gifs: GifConfig {
+                klipy_api_key: read_env_or_file("VOX_KLIPY_API_KEY")?
+                    .filter(|s| !s.is_empty())
+                    .map(Redacted::new),
+                giphy_api_key: read_env_or_file("VOX_GIPHY_API_KEY")?
+                    .filter(|s| !s.is_empty())
+                    .map(Redacted::new),
             },
         })
     }

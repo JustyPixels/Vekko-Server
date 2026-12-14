@@ -8,6 +8,7 @@ pub mod dms;
 pub mod embeds;
 pub mod emojis;
 pub mod friends;
+pub mod gifs;
 pub mod health;
 pub mod invites;
 pub mod messages;
@@ -230,6 +231,8 @@ pub fn build_router(state: Arc<ServerState>) -> Router {
         .route("/api/v1/emojis/{id}/image", get(emojis::get_emoji_image))
         .route("/api/v1/embeds/preview", get(embeds::fetch_link_preview))
         .route("/api/v1/embeds/image", get(embeds::proxy_embed_image))
+        .route("/api/v1/gifs/trending", get(gifs::trending_gifs))
+        .route("/api/v1/gifs/search", get(gifs::search_gifs))
         .route(
             "/api/v1/channels/{id}/messages/{message_id}/reactions/{emoji}",
             put(messages::add_reaction).delete(messages::remove_reaction),

@@ -18,7 +18,7 @@ pub const MIN_CLIENT_VERSION: &str = "0.1.0";
 pub use attachments::{AttachmentDataDto, AttachmentDto, NotificationPreferencesDto};
 pub use auth::{
     AuthTokensResponse, ForgotPasswordRequest, GenericMessageResponse, LoginRequest, LogoutRequest,
-    PublicUserProfile, RefreshRequest, RegisterRequest, RegisterResponse,
+    ProfileStyleDto, PublicUserProfile, RefreshRequest, RegisterRequest, RegisterResponse,
     ResendVerificationRequest, ResetPasswordRequest, SessionSummary, SmtpTestRequest,
     SmtpTestResponse, UpdateProfileRequest, UserProfile, VerifyEmailRequest, WizardStepState,
 };
@@ -42,9 +42,9 @@ pub use ids::new_id;
 pub use messaging::{
     CommunityEmojiDto, CreateMessageRequest, DmThreadDto, EditMessageRequest, GatewayClientFrame,
     GatewayHelloData, GatewayInvalidSessionData, GatewayResumeData, GatewayServerEvent,
-    GatewayServerFrame, LinkEmbedDto, MarkReadRequest, MessageDto, MessagePageResponse,
-    MessageReactionDto, MessageReplyPreview, MessageSearchResponse, OpenDmRequest,
-    OutboxMessageDto, ReadStateDto, ThreadResponse,
+    GatewayServerFrame, GifItemDto, GifSearchResponse, LinkEmbedDto, MarkReadRequest, MessageDto,
+    MessagePageResponse, MessageReactionDto, MessageReplyPreview, MessageSearchResponse,
+    OpenDmRequest, OutboxMessageDto, ReadStateDto, ThreadResponse,
 };
 pub use permissions::Permissions;
 pub use redacted::Redacted;

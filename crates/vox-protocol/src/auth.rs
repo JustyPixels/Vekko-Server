@@ -68,6 +68,20 @@ pub struct GenericMessageResponse {
     pub message: String,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProfileStyleDto {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub border_style: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub border_color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub overlay: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub animation: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UserProfile {
     pub id: Uuid,
@@ -82,6 +96,8 @@ pub struct UserProfile {
     pub banner_key: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bio: Option<String>,
+    #[serde(default)]
+    pub profile_style: ProfileStyleDto,
     pub email_verified: bool,
     pub status: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -102,6 +118,8 @@ pub struct PublicUserProfile {
     pub banner_key: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bio: Option<String>,
+    #[serde(default)]
+    pub profile_style: ProfileStyleDto,
     pub status: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub custom_status: Option<String>,
@@ -117,6 +135,8 @@ pub struct UpdateProfileRequest {
     pub display_name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bio: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile_style: Option<ProfileStyleDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

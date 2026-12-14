@@ -42,8 +42,11 @@ const ALLOWED_BINARY_MIMES: &[&str] = &[
     "audio/ogg",
     "audio/wav",
     "audio/flac",
+    "audio/mp4",
+    "audio/webm",
     "video/mp4",
     "video/webm",
+    "video/quicktime",
 ];
 
 const BLOCKED_EXECUTABLE_MIMES: &[&str] = &[
@@ -79,6 +82,11 @@ pub fn sanitize_filename(raw: &str) -> String {
 #[must_use]
 pub fn is_inline_image_mime(mime: &str) -> bool {
     INLINE_IMAGE_MIMES.contains(&mime)
+}
+
+#[must_use]
+pub fn is_inline_media_mime(mime: &str) -> bool {
+    is_inline_image_mime(mime) || mime.starts_with("audio/") || mime.starts_with("video/")
 }
 
 #[must_use]

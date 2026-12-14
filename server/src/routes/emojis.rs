@@ -22,7 +22,7 @@ use crate::{
     attachments::{detect_and_validate_mime, is_inline_image_mime},
     auth::extractor::AuthenticatedUser,
     error::AppError,
-    rbac::{evaluate_community_permissions, require_community_permission},
+    rbac::evaluate_community_permissions,
     state::ServerState,
 };
 
@@ -139,8 +139,12 @@ pub async fn upload_community_emoji(
         });
     }
 
-    require_community_permission(pool, community_id, user.user_id, Permissions::MANAGE_SERVER)
-        .await?;
+    let perms = evaluate_community_permissions(pool, community_id, user.user_id).await?;
+    if !perms.contains(Permissions::MANAGE_EMOJIS) && !perms.contains(Permissions::MANAGE_SERVER) {
+        return Err(AppError::Forbidden(String::from(
+            "MANAGE_EMOJIS or MANAGE_SERVER permission is required.",
+        )));
+    }
 
     let existing_count: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM community_emojis WHERE community_id = $1")
@@ -268,8 +272,12 @@ pub async fn delete_community_emoji(
         .as_ref()
         .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database is not configured")))?;
 
-    require_community_permission(pool, community_id, user.user_id, Permissions::MANAGE_SERVER)
-        .await?;
+    let perms = evaluate_community_permissions(pool, community_id, user.user_id).await?;
+    if !perms.contains(Permissions::MANAGE_EMOJIS) && !perms.contains(Permissions::MANAGE_SERVER) {
+        return Err(AppError::Forbidden(String::from(
+            "MANAGE_EMOJIS or MANAGE_SERVER permission is required.",
+        )));
+    }
 
     let storage_key: Option<String> = sqlx::query_scalar(
         "DELETE FROM community_emojis

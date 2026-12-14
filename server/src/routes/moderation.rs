@@ -16,7 +16,7 @@ use vox_protocol::{
 use crate::{
     auth::extractor::AuthenticatedUser,
     error::AppError,
-    rbac::{evaluate_community_permissions, record_audit_log, require_community_permission},
+    rbac::{evaluate_community_permissions, record_audit_log},
     state::ServerState,
 };
 
@@ -66,13 +66,12 @@ pub async fn list_bans(
         .as_ref()
         .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database unavailable.")))?;
 
-    require_community_permission(
-        pool,
-        community_id,
-        auth.user_id,
-        Permissions::MANAGE_MEMBERS,
-    )
-    .await?;
+    let perms = evaluate_community_permissions(pool, community_id, auth.user_id).await?;
+    if !perms.contains(Permissions::BAN_MEMBERS) && !perms.contains(Permissions::MANAGE_MEMBERS) {
+        return Err(AppError::Forbidden(String::from(
+            "BAN_MEMBERS or MANAGE_MEMBERS permission is required.",
+        )));
+    }
 
     let rows: Vec<BanRow> = sqlx::query_as(
         r#"
@@ -125,13 +124,12 @@ pub async fn ban_member(
         .as_ref()
         .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database unavailable.")))?;
 
-    require_community_permission(
-        pool,
-        community_id,
-        auth.user_id,
-        Permissions::MANAGE_MEMBERS,
-    )
-    .await?;
+    let perms = evaluate_community_permissions(pool, community_id, auth.user_id).await?;
+    if !perms.contains(Permissions::BAN_MEMBERS) && !perms.contains(Permissions::MANAGE_MEMBERS) {
+        return Err(AppError::Forbidden(String::from(
+            "BAN_MEMBERS or MANAGE_MEMBERS permission is required.",
+        )));
+    }
 
     if target_user_id == auth.user_id {
         return Err(AppError::BadRequest(String::from(
@@ -203,13 +201,12 @@ pub async fn unban_member(
         .as_ref()
         .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database unavailable.")))?;
 
-    require_community_permission(
-        pool,
-        community_id,
-        auth.user_id,
-        Permissions::MANAGE_MEMBERS,
-    )
-    .await?;
+    let perms = evaluate_community_permissions(pool, community_id, auth.user_id).await?;
+    if !perms.contains(Permissions::BAN_MEMBERS) && !perms.contains(Permissions::MANAGE_MEMBERS) {
+        return Err(AppError::Forbidden(String::from(
+            "BAN_MEMBERS or MANAGE_MEMBERS permission is required.",
+        )));
+    }
 
     let res = sqlx::query("DELETE FROM community_bans WHERE community_id = $1 AND user_id = $2")
         .bind(community_id)
@@ -245,13 +242,14 @@ pub async fn timeout_member(
         .as_ref()
         .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database unavailable.")))?;
 
-    require_community_permission(
-        pool,
-        community_id,
-        auth.user_id,
-        Permissions::MANAGE_MEMBERS,
-    )
-    .await?;
+    let perms = evaluate_community_permissions(pool, community_id, auth.user_id).await?;
+    if !perms.contains(Permissions::MODERATE_MEMBERS)
+        && !perms.contains(Permissions::MANAGE_MEMBERS)
+    {
+        return Err(AppError::Forbidden(String::from(
+            "MODERATE_MEMBERS or MANAGE_MEMBERS permission is required.",
+        )));
+    }
 
     if target_user_id == auth.user_id {
         return Err(AppError::BadRequest(String::from(
@@ -334,9 +332,12 @@ pub async fn list_community_audit_logs(
         .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database unavailable.")))?;
 
     let perms = evaluate_community_permissions(pool, community_id, auth.user_id).await?;
-    if !perms.contains(Permissions::MANAGE_SERVER) && !perms.contains(Permissions::MANAGE_MEMBERS) {
+    if !perms.contains(Permissions::VIEW_AUDIT_LOG)
+        && !perms.contains(Permissions::MANAGE_SERVER)
+        && !perms.contains(Permissions::MANAGE_MEMBERS)
+    {
         return Err(AppError::Forbidden(String::from(
-            "MANAGE_SERVER or MANAGE_MEMBERS permission is required.",
+            "VIEW_AUDIT_LOG, MANAGE_SERVER, or MANAGE_MEMBERS permission is required.",
         )));
     }
 

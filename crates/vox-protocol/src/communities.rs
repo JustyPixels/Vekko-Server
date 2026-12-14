@@ -65,6 +65,8 @@ pub struct MemberDto {
     pub banner_key: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bio: Option<String>,
+    #[serde(default)]
+    pub profile_style: crate::auth::ProfileStyleDto,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nickname: Option<String>,
     pub status: String,
