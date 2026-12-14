@@ -5,7 +5,7 @@
   <p>
     <a href="https://justypixels.github.io/Vox/"><img src="https://img.shields.io/badge/Website-justypixels.github.io%2FVox-494cd1?style=for-the-badge" alt="Website" /></a>
     <a href="https://github.com/JustyPixels/Vox"><img src="https://img.shields.io/badge/Desktop_Client-JustyPixels%2FVox-0f172a?style=for-the-badge&logo=github" alt="Vox Desktop" /></a>
-    <a href="https://github.com/JustyPixels/Vox-Server/releases/tag/v0.3.6"><img src="https://img.shields.io/badge/Release-v0.3.6-494cd1?style=for-the-badge" alt="Release v0.3.6" /></a>
+    <a href="https://github.com/JustyPixels/Vox-Server/releases/tag/v0.4.0"><img src="https://img.shields.io/badge/Release-v0.4.0-494cd1?style=for-the-badge" alt="Release v0.4.0" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-494cd1?style=for-the-badge" alt="MIT License" /></a>
     <a href="https://ko-fi.com/justypixels"><img src="https://img.shields.io/badge/Support-Ko--fi-ff5e5b?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi" /></a>
   </p>

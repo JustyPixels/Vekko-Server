@@ -7,14 +7,6 @@ COPY Cargo.toml Cargo.lock* rustfmt.toml ./
 COPY crates/vox-protocol/Cargo.toml crates/vox-protocol/Cargo.toml
 COPY server/Cargo.toml server/Cargo.toml
 
-# Dummy desktop member manifest (used when building from monorepo; harmless if absent in standalone)
-COPY apps/desktop/src-tauri/Cargo.toml apps/desktop/src-tauri/Cargo.toml
-RUN mkdir -p crates/vox-protocol/src server/src apps/desktop/src-tauri/src && \
-    echo "pub fn dummy() {}" > crates/vox-protocol/src/lib.rs && \
-    echo "fn main() {}" > server/src/main.rs && \
-    echo "fn main() {}" > apps/desktop/src-tauri/src/main.rs && \
-    echo "pub fn run() {}" > apps/desktop/src-tauri/src/lib.rs
-
 COPY crates/vox-protocol crates/vox-protocol
 COPY server server
 
