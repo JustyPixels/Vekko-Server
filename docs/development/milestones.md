@@ -47,4 +47,5 @@
 - **`v0.3.3` Patch Release:** Windows Taskbar Thumbnail Toolbar (`ITaskbarList3`) hover controls (Camera, Mute, Deafen, Disconnect) and 180s updater download timeout.
 - **`v0.3.4` Patch Release:** Fixed app/taskbar mute & deafen icon sync and added Discord-style startup auto-updater with SHA-256-verified in-place binary hot-swap (`--wait-pid` relaunch).
 - **Phase 17 — Community & Server Admin Power (`v0.3.5`, Complete):** Channel categories & drag-and-drop/up-down reordering, community icons & banners, bans/timeouts/slowmode/audit logs, and in-app Server Admin dashboard.
+- **`v0.3.6` Brand & Website Refresh:** New Vox mascot logo (`#494CD1` rounded badge + transparent mark), aligned Windows/Tauri app icons, cobalt-indigo desktop theme tokens, and `/unslop` GitHub Pages redesign.
 - **Phase 18 — Self-Hosted Differentiators (`v0.6.0`, Planned):** Multi-server switcher, optional E2EE 1:1 DMs, high-bitrate Opus stereo rooms & zero-restriction self-hosted uploads.
