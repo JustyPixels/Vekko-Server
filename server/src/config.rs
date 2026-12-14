@@ -74,8 +74,8 @@ impl Default for AuthConfig {
             argon2_time_cost: 3,
             argon2_parallelism: 1,
             registration_enabled: true,
-            access_token_ttl_secs: 900,
-            refresh_token_ttl_days: 30,
+            access_token_ttl_secs: 86_400,
+            refresh_token_ttl_days: 365,
         }
     }
 }
