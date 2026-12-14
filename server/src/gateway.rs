@@ -74,6 +74,11 @@ impl GatewayHub {
         Self::default()
     }
 
+    pub async fn online_user_count(&self) -> usize {
+        let users = self.users.lock().await;
+        users.values().filter(|u| !u.connections.is_empty()).count()
+    }
+
     async fn register_connection(
         &self,
         user_id: Uuid,

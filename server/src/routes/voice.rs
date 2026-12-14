@@ -52,6 +52,24 @@ pub async fn mint_voice_channel_token(
         )));
     }
 
+    if !perms.contains(Permissions::ADMINISTRATOR) {
+        let timed_out: bool = sqlx::query_scalar(
+            "SELECT EXISTS(
+                SELECT 1 FROM community_members
+                WHERE community_id = $1 AND user_id = $2 AND timed_out_until > NOW()
+            )",
+        )
+        .bind(community_id)
+        .bind(user.user_id)
+        .fetch_one(pool)
+        .await?;
+        if timed_out {
+            return Err(AppError::Forbidden(String::from(
+                "You are currently timed out in this community.",
+            )));
+        }
+    }
+
     let can_publish_audio = perms.contains(Permissions::SPEAK);
     let can_publish_video = perms.contains(Permissions::USE_CAMERA);
     let can_share_screen = perms.contains(Permissions::SHARE_SCREEN);

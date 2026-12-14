@@ -224,6 +224,19 @@ pub async fn join_by_invite(
         )));
     }
 
+    let is_banned: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM community_bans WHERE community_id = $1 AND user_id = $2)",
+    )
+    .bind(invite.community_id)
+    .bind(auth.user_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if is_banned {
+        return Err(AppError::Forbidden(String::from(
+            "You are banned from this community.",
+        )));
+    }
+
     let inserted = sqlx::query(
         r#"
         INSERT INTO community_members (community_id, user_id)

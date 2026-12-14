@@ -502,6 +502,58 @@ pub async fn create_message(
     )
     .await?;
 
+    if let Some(cid) = community_id {
+        if !perms.contains(Permissions::ADMINISTRATOR) {
+            let timed_out: bool = sqlx::query_scalar(
+                "SELECT EXISTS(
+                    SELECT 1 FROM community_members
+                    WHERE community_id = $1 AND user_id = $2 AND timed_out_until > NOW()
+                )",
+            )
+            .bind(cid)
+            .bind(user.user_id)
+            .fetch_one(pool)
+            .await?;
+            if timed_out {
+                return Err(AppError::Forbidden(String::from(
+                    "You are currently timed out in this community.",
+                )));
+            }
+        }
+
+        if !perms.contains(Permissions::MANAGE_CHANNELS)
+            && !perms.contains(Permissions::MANAGE_MESSAGES)
+        {
+            let slowmode: i32 = sqlx::query_scalar(
+                "SELECT COALESCE(slowmode_seconds, 0) FROM channels WHERE id = $1",
+            )
+            .bind(channel_id)
+            .fetch_one(pool)
+            .await?;
+
+            if slowmode > 0 {
+                let last_sent: Option<time::OffsetDateTime> = sqlx::query_scalar(
+                    "SELECT created_at FROM messages
+                     WHERE channel_id = $1 AND author_id = $2 AND deleted_at IS NULL
+                     ORDER BY id DESC LIMIT 1",
+                )
+                .bind(channel_id)
+                .bind(user.user_id)
+                .fetch_optional(pool)
+                .await?;
+
+                if let Some(ts) = last_sent {
+                    let elapsed = (time::OffsetDateTime::now_utc() - ts).whole_seconds();
+                    if elapsed < i64::from(slowmode) {
+                        let retry_after_secs =
+                            u64::try_from(i64::from(slowmode) - elapsed).unwrap_or(1);
+                        return Err(AppError::RateLimited { retry_after_secs });
+                    }
+                }
+            }
+        }
+    }
+
     if payload.attachment_ids.len() > 10 {
         return Err(AppError::Validation(String::from(
             "A message may include at most 10 attachments.",

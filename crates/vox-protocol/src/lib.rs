@@ -23,10 +23,12 @@ pub use auth::{
     SmtpTestResponse, UpdateProfileRequest, UserProfile, VerifyEmailRequest, WizardStepState,
 };
 pub use communities::{
-    ChannelDto, ChannelOverwriteRequest, ChannelPermissionsResponse, CommunityDetails,
-    CommunitySummary, CreateChannelRequest, CreateCommunityRequest, CreateInviteRequest,
-    CreateRoleRequest, InviteDto, MemberDto, RoleDto, UpdateChannelRequest, UpdateCommunityRequest,
-    UpdateRoleRequest,
+    AdminCommunityRowDto, AuditLogEntryDto, BanMemberRequest, ChannelCategoryDto, ChannelDto,
+    ChannelOrderItem, ChannelOverwriteRequest, ChannelPermissionsResponse, CommunityBanDto,
+    CommunityDetails, CommunitySummary, CreateCategoryRequest, CreateChannelRequest,
+    CreateCommunityRequest, CreateInviteRequest, CreateRoleRequest, InviteDto, MemberDto,
+    ReorderChannelsRequest, RoleDto, ServerAdminOverviewDto, TimeoutMemberRequest,
+    UpdateCategoryRequest, UpdateChannelRequest, UpdateCommunityRequest, UpdateRoleRequest,
 };
 pub use error::{ApiErrorBody, ApiErrorCode, ApiErrorEnvelope};
 pub use friends::{

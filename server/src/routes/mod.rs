@@ -11,6 +11,7 @@ pub mod friends;
 pub mod health;
 pub mod invites;
 pub mod messages;
+pub mod moderation;
 pub mod roles;
 pub mod server;
 pub mod sessions;
@@ -110,8 +111,45 @@ pub fn build_router(state: Arc<ServerState>) -> Router {
             post(communities::leave_community),
         )
         .route(
+            "/api/v1/communities/{id}/icon",
+            delete(communities::delete_community_icon),
+        )
+        .route(
+            "/api/v1/communities/{id}/banner",
+            delete(communities::delete_community_banner),
+        )
+        .route(
+            "/api/v1/communities/{id}/media/{kind}",
+            get(communities::get_community_media),
+        )
+        .route(
+            "/api/v1/communities/{id}/categories",
+            post(channels::create_category),
+        )
+        .route(
+            "/api/v1/categories/{id}",
+            patch(channels::update_category).delete(channels::delete_category),
+        )
+        .route(
             "/api/v1/communities/{id}/channels",
             get(channels::list_channels).post(channels::create_channel),
+        )
+        .route(
+            "/api/v1/communities/{id}/channels/reorder",
+            put(channels::reorder_channels),
+        )
+        .route("/api/v1/communities/{id}/bans", get(moderation::list_bans))
+        .route(
+            "/api/v1/communities/{id}/bans/{user_id}",
+            put(moderation::ban_member).delete(moderation::unban_member),
+        )
+        .route(
+            "/api/v1/communities/{id}/members/{user_id}/timeout",
+            put(moderation::timeout_member),
+        )
+        .route(
+            "/api/v1/communities/{id}/audit-logs",
+            get(moderation::list_community_audit_logs),
         )
         .route(
             "/api/v1/channels/{id}",
@@ -237,6 +275,11 @@ pub fn build_router(state: Arc<ServerState>) -> Router {
             get(voice::list_community_voice_states),
         )
         // Admin
+        .route("/api/v1/admin/overview", get(admin::get_admin_overview))
+        .route(
+            "/api/v1/admin/audit-logs",
+            get(admin::list_admin_audit_logs),
+        )
         .route("/api/v1/admin/smtp/test", post(admin::test_smtp))
         .fallback(not_found)
         .layer(RequestBodyLimitLayer::new(1024 * 1024));
@@ -245,6 +288,14 @@ pub fn build_router(state: Arc<ServerState>) -> Router {
         .route("/api/v1/attachments", post(attachments::upload_attachment))
         .route("/api/v1/users/me/avatar", post(users::upload_avatar))
         .route("/api/v1/users/me/banner", post(users::upload_banner))
+        .route(
+            "/api/v1/communities/{id}/icon",
+            post(communities::upload_community_icon),
+        )
+        .route(
+            "/api/v1/communities/{id}/banner",
+            post(communities::upload_community_banner),
+        )
         .route(
             "/api/v1/communities/{id}/emojis",
             post(emojis::upload_community_emoji),

@@ -42,6 +42,12 @@ pub enum ValidationError {
     InvalidEmoji,
     #[error("custom emoji name must be 2 to 32 characters using letters, digits, or '_'")]
     InvalidCustomEmojiName,
+    #[error("category name must be 1 to 64 characters")]
+    InvalidCategoryName,
+    #[error("slowmode must be between 0 and 21600 seconds")]
+    InvalidSlowmode,
+    #[error("timeout duration must be between 0 and 2419200 seconds")]
+    InvalidTimeoutDuration,
 }
 
 pub fn normalize_email(raw: &str) -> Result<String, ValidationError> {
@@ -216,6 +222,29 @@ pub fn validate_custom_emoji_name(raw: &str) -> Result<String, ValidationError> 
     Ok(normalized)
 }
 
+pub fn validate_category_name(raw: &str) -> Result<String, ValidationError> {
+    let trimmed = raw.trim();
+    let len = trimmed.chars().count();
+    if !(1..=64).contains(&len) {
+        return Err(ValidationError::InvalidCategoryName);
+    }
+    Ok(trimmed.to_string())
+}
+
+pub fn validate_slowmode_seconds(seconds: i32) -> Result<i32, ValidationError> {
+    if !(0..=21_600).contains(&seconds) {
+        return Err(ValidationError::InvalidSlowmode);
+    }
+    Ok(seconds)
+}
+
+pub fn validate_timeout_seconds(seconds: i64) -> Result<i64, ValidationError> {
+    if !(0..=2_419_200).contains(&seconds) {
+        return Err(ValidationError::InvalidTimeoutDuration);
+    }
+    Ok(seconds)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -278,6 +307,37 @@ mod tests {
         assert_eq!(
             validate_custom_emoji_name("bad-name!"),
             Err(ValidationError::InvalidCustomEmojiName)
+        );
+    }
+
+    #[test]
+    fn validates_category_slowmode_and_timeout() {
+        assert_eq!(
+            validate_category_name("  General  "),
+            Ok(String::from("General"))
+        );
+        assert_eq!(
+            validate_category_name("   "),
+            Err(ValidationError::InvalidCategoryName)
+        );
+        assert_eq!(validate_slowmode_seconds(0), Ok(0));
+        assert_eq!(validate_slowmode_seconds(21_600), Ok(21_600));
+        assert_eq!(
+            validate_slowmode_seconds(-1),
+            Err(ValidationError::InvalidSlowmode)
+        );
+        assert_eq!(
+            validate_slowmode_seconds(21_601),
+            Err(ValidationError::InvalidSlowmode)
+        );
+        assert_eq!(validate_timeout_seconds(600), Ok(600));
+        assert_eq!(
+            validate_timeout_seconds(-5),
+            Err(ValidationError::InvalidTimeoutDuration)
+        );
+        assert_eq!(
+            validate_timeout_seconds(2_500_000),
+            Err(ValidationError::InvalidTimeoutDuration)
         );
     }
 }
