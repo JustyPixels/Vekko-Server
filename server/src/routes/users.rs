@@ -368,10 +368,10 @@ async fn upload_profile_media_inner(
 
     let sql = if kind == "avatar" {
         "UPDATE users SET avatar_key = $2, updated_at = NOW() WHERE id = $1
-         RETURNING id, email, username, tag, display_name, avatar_key, banner_key, bio, email_verified, status, custom_status, is_server_admin"
+         RETURNING id, email, username, tag, display_name, avatar_key, banner_key, bio, profile_style, email_verified, status, custom_status, is_server_admin"
     } else {
         "UPDATE users SET banner_key = $2, updated_at = NOW() WHERE id = $1
-         RETURNING id, email, username, tag, display_name, avatar_key, banner_key, bio, email_verified, status, custom_status, is_server_admin"
+         RETURNING id, email, username, tag, display_name, avatar_key, banner_key, bio, profile_style, email_verified, status, custom_status, is_server_admin"
     };
 
     let row: UserRow = sqlx::query_as(sql)
@@ -429,10 +429,10 @@ async fn delete_profile_media_inner(
 
     let sql = if kind == "avatar" {
         "UPDATE users SET avatar_key = NULL, updated_at = NOW() WHERE id = $1
-         RETURNING id, email, username, tag, display_name, avatar_key, banner_key, bio, email_verified, status, custom_status, is_server_admin"
+         RETURNING id, email, username, tag, display_name, avatar_key, banner_key, bio, profile_style, email_verified, status, custom_status, is_server_admin"
     } else {
         "UPDATE users SET banner_key = NULL, updated_at = NOW() WHERE id = $1
-         RETURNING id, email, username, tag, display_name, avatar_key, banner_key, bio, email_verified, status, custom_status, is_server_admin"
+         RETURNING id, email, username, tag, display_name, avatar_key, banner_key, bio, profile_style, email_verified, status, custom_status, is_server_admin"
     };
 
     let row: UserRow = sqlx::query_as(sql)
