@@ -161,6 +161,23 @@ impl LiveKitConfig {
 }
 
 #[derive(Debug, Clone)]
+pub struct SfuConfig {
+    pub backend: vox_protocol::SfuBackendKind,
+    pub udp_port: u16,
+    pub public_ip: Option<std::net::IpAddr>,
+}
+
+impl Default for SfuConfig {
+    fn default() -> Self {
+        Self {
+            backend: vox_protocol::SfuBackendKind::Livekit,
+            udp_port: 7884,
+            public_ip: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct AttachmentConfig {
     pub storage_dir: PathBuf,
     pub max_upload_bytes: u64,
@@ -199,6 +216,7 @@ pub struct ServerConfig {
     pub smtp: SmtpConfig,
     pub turn: TurnConfig,
     pub livekit: LiveKitConfig,
+    pub sfu: SfuConfig,
     pub attachments: AttachmentConfig,
     pub gifs: GifConfig,
 }
@@ -220,6 +238,7 @@ impl Default for ServerConfig {
             smtp: SmtpConfig::default(),
             turn: TurnConfig::default(),
             livekit: LiveKitConfig::default(),
+            sfu: SfuConfig::default(),
             attachments: AttachmentConfig::default(),
             gifs: GifConfig::default(),
         }
@@ -429,6 +448,24 @@ impl ServerConfig {
                     60,
                     86_400,
                 )?,
+            },
+            sfu: SfuConfig {
+                backend: match std::env::var("VOX_SFU_BACKEND") {
+                    Ok(raw) if raw.trim().eq_ignore_ascii_case("vox_str0m") => {
+                        vox_protocol::SfuBackendKind::VoxStr0m
+                    }
+                    _ => vox_protocol::SfuBackendKind::Livekit,
+                },
+                udp_port: u16::try_from(parse_bounded_u64(
+                    "VOX_SFU_UDP_PORT",
+                    u64::from(default.sfu.udp_port),
+                    1024,
+                    65535,
+                )?)
+                .unwrap_or(default.sfu.udp_port),
+                public_ip: std::env::var("VOX_SFU_PUBLIC_IP")
+                    .ok()
+                    .and_then(|v| v.trim().parse().ok()),
             },
             attachments: AttachmentConfig {
                 storage_dir: std::env::var("VOX_ATTACHMENTS_DIR")

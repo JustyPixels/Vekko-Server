@@ -6,8 +6,9 @@ use axum::{
 };
 use uuid::Uuid;
 use vox_protocol::{
-    Permissions, SfuTokenResponse, VoiceChannelParticipantDto, VoiceChannelStateDto,
+    Permissions, SfuBackendKind, SfuTokenResponse, VoiceChannelParticipantDto, VoiceChannelStateDto,
 };
+use vox_sfu::PeerCapabilities;
 
 use crate::{
     auth::extractor::AuthenticatedUser,
@@ -83,16 +84,44 @@ pub async fn mint_voice_channel_token(
             .await?;
 
     let room_name = format!("voice_{channel_id}");
-    let (livekit_url, token) = mint_room_token_with_sources(
-        &state.config.livekit,
-        user.user_id,
-        &display_name,
-        &room_name,
-        can_publish_audio,
-        can_publish_video,
-        can_share_screen,
-        can_subscribe,
-    )?;
+    let (livekit_url, token) = match state.config.sfu.backend {
+        SfuBackendKind::Livekit => mint_room_token_with_sources(
+            &state.config.livekit,
+            user.user_id,
+            &display_name,
+            &room_name,
+            can_publish_audio,
+            can_publish_video,
+            can_share_screen,
+            can_subscribe,
+        )?,
+        SfuBackendKind::VoxStr0m => {
+            state
+                .sfu
+                .join_peer(
+                    &room_name,
+                    user.user_id,
+                    display_name.clone(),
+                    PeerCapabilities {
+                        can_publish_audio,
+                        can_publish_video,
+                        can_share_screen,
+                        can_subscribe,
+                    },
+                    None,
+                )
+                .await
+                .map_err(|e| AppError::Internal(format!("Vox SFU join failed: {e}")))?;
+            (
+                state
+                    .config
+                    .public_url
+                    .clone()
+                    .unwrap_or_else(|| String::from("vox-str0m://embedded")),
+                format!("vox-sfu:{}", user.user_id),
+            )
+        }
+    };
 
     state
         .calls
@@ -128,6 +157,7 @@ pub async fn mint_voice_channel_token(
         can_subscribe,
         can_publish_video,
         can_share_screen,
+        sfu_backend: state.config.sfu.backend,
         channel_id: Some(channel_id),
         call_id: None,
     }))
@@ -173,14 +203,37 @@ pub async fn mint_call_sfu_token(
         .await?;
 
     let room_name = format!("call_{call_id}");
-    let (livekit_url, token) = mint_room_token(
-        &state.config.livekit,
-        user.user_id,
-        &display_name,
-        &room_name,
-        true,
-        true,
-    )?;
+    let (livekit_url, token) = match state.config.sfu.backend {
+        SfuBackendKind::Livekit => mint_room_token(
+            &state.config.livekit,
+            user.user_id,
+            &display_name,
+            &room_name,
+            true,
+            true,
+        )?,
+        SfuBackendKind::VoxStr0m => {
+            state
+                .sfu
+                .join_peer(
+                    &room_name,
+                    user.user_id,
+                    display_name.clone(),
+                    PeerCapabilities::default(),
+                    None,
+                )
+                .await
+                .map_err(|e| AppError::Internal(format!("Vox SFU join failed: {e}")))?;
+            (
+                state
+                    .config
+                    .public_url
+                    .clone()
+                    .unwrap_or_else(|| String::from("vox-str0m://embedded")),
+                format!("vox-sfu:{}", user.user_id),
+            )
+        }
+    };
 
     Ok(Json(SfuTokenResponse {
         livekit_url,
@@ -191,6 +244,7 @@ pub async fn mint_call_sfu_token(
         can_subscribe: true,
         can_publish_video: true,
         can_share_screen: true,
+        sfu_backend: state.config.sfu.backend,
         channel_id: None,
         call_id: Some(call_id),
     }))

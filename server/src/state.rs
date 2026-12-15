@@ -1,8 +1,14 @@
-use std::{collections::HashMap, sync::Arc, time::Instant};
+use std::{
+    collections::HashMap,
+    net::{Ipv4Addr, SocketAddr},
+    sync::Arc,
+    time::Instant,
+};
 
 use sqlx::PgPool;
 use tokio::sync::RwLock;
 use vox_protocol::LinkEmbedDto;
+use vox_sfu::{SfuRoomManager, VoxSfuConfig};
 
 use crate::{
     auth::{crypto::JwtSigner, rate_limit::RateLimiter},
@@ -23,6 +29,7 @@ pub struct ServerState {
     pub gateway: Arc<GatewayHub>,
     pub calls: Arc<CallSignalingManager>,
     pub voice_channels: Arc<VoiceChannelManager>,
+    pub sfu: Arc<SfuRoomManager>,
     pub embed_cache: Arc<RwLock<HashMap<String, (Instant, LinkEmbedDto)>>>,
 }
 
@@ -48,6 +55,11 @@ impl ServerState {
             issuer,
             config.auth.access_token_ttl_secs,
         );
+        let sfu = Arc::new(SfuRoomManager::new(VoxSfuConfig {
+            udp_bind_addr: SocketAddr::from((Ipv4Addr::UNSPECIFIED, config.sfu.udp_port)),
+            public_ip: config.sfu.public_ip,
+            ..Default::default()
+        }));
         Arc::new(Self {
             config,
             db,
@@ -57,6 +69,7 @@ impl ServerState {
             gateway: Arc::new(GatewayHub::new()),
             calls: Arc::new(CallSignalingManager::new()),
             voice_channels: Arc::new(VoiceChannelManager::new()),
+            sfu,
             embed_cache: Arc::new(RwLock::new(HashMap::new())),
         })
     }

@@ -209,6 +209,56 @@ impl Default for VoiceDiagnosticsDto {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SfuBackendKind {
+    #[default]
+    Livekit,
+    VoxStr0m,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SfuTrackKind {
+    Microphone,
+    Camera,
+    ScreenVideo,
+    ScreenAudio,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(tag = "action", rename_all = "snake_case")]
+pub enum SfuSignalMessage {
+    Join {
+        room_name: String,
+    },
+    Offer {
+        room_name: String,
+        sdp: String,
+    },
+    Answer {
+        room_name: String,
+        sdp: String,
+    },
+    IceCandidate {
+        room_name: String,
+        candidate: String,
+    },
+    Leave {
+        room_name: String,
+    },
+    TrackPublished {
+        room_name: String,
+        user_id: Uuid,
+        track_kind: SfuTrackKind,
+    },
+    TrackUnpublished {
+        room_name: String,
+        user_id: Uuid,
+        track_kind: SfuTrackKind,
+    },
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SfuTokenResponse {
     pub livekit_url: String,
@@ -221,6 +271,8 @@ pub struct SfuTokenResponse {
     pub can_publish_video: bool,
     #[serde(default)]
     pub can_share_screen: bool,
+    #[serde(default)]
+    pub sfu_backend: SfuBackendKind,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub channel_id: Option<Uuid>,
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -52,7 +52,7 @@ pub use runtime::AppRuntimeInfo;
 pub use voice::{
     AudioDeviceDto, AudioDeviceListDto, AudioLevelEvent, CallIceCandidateData, CallIdData,
     CallInviteData, CallMediaStateData, CallParticipantDto, CallSdpData, CallSessionDto,
-    IceServerDto, IceServersResponse, SfuTokenResponse, VoiceChannelActionData,
-    VoiceChannelMediaStateData, VoiceChannelParticipantDto, VoiceChannelStateDto,
-    VoiceDiagnosticsDto, VoiceSettingsDto,
+    IceServerDto, IceServersResponse, SfuBackendKind, SfuSignalMessage, SfuTokenResponse,
+    SfuTrackKind, VoiceChannelActionData, VoiceChannelMediaStateData, VoiceChannelParticipantDto,
+    VoiceChannelStateDto, VoiceDiagnosticsDto, VoiceSettingsDto,
 };
