@@ -21,8 +21,11 @@ use vox_protocol::{
     GatewayServerFrame, validation::validate_status,
 };
 
+use vox_sfu::{PeerCapabilities, SfuRuntimeCommand};
+
 use crate::{
-    auth::extractor::AuthenticatedUser, rbac::evaluate_channel_permissions, state::ServerState,
+    auth::extractor::AuthenticatedUser, calls::SfuUpgradeContext,
+    rbac::evaluate_channel_permissions, state::ServerState,
 };
 
 pub const HEARTBEAT_INTERVAL_MS: u64 = 30_000;
@@ -546,15 +549,17 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
                                 .calls
                                 .leave_other_calls(&state.gateway, user_id, Some(d.call_id))
                                 .await;
+                            let local_candidate = state.sfu_local_candidate().await;
+                            let sfu_ctx = SfuUpgradeContext {
+                                livekit: &state.config.livekit,
+                                sfu_config: &state.config.sfu,
+                                sfu: &state.sfu,
+                                local_candidate,
+                                public_url: state.config.public_url.as_deref(),
+                            };
                             state
                                 .calls
-                                .accept_call(
-                                    pool,
-                                    &state.gateway,
-                                    &state.config.livekit,
-                                    user_id,
-                                    d.call_id,
-                                )
+                                .accept_call(pool, &state.gateway, &sfu_ctx, user_id, d.call_id)
                                 .await;
                         }
                     }
@@ -583,12 +588,32 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
                             .await;
                     }
                     GatewayClientFrame::CallMediaState { d } => {
+                        if let Some(rt) = state.sfu_runtime.read().await.as_ref() {
+                            let _ = rt.send(SfuRuntimeCommand::SetMuted {
+                                user_id,
+                                muted: d.muted,
+                            });
+                        }
+                        let local_candidate = state.sfu_local_candidate().await;
+                        let sfu_ctx = SfuUpgradeContext {
+                            livekit: &state.config.livekit,
+                            sfu_config: &state.config.sfu,
+                            sfu: &state.sfu,
+                            local_candidate,
+                            public_url: state.config.public_url.as_deref(),
+                        };
                         state
                             .calls
-                            .update_media_state(&state.gateway, &state.config.livekit, user_id, d)
+                            .update_media_state(&state.gateway, &sfu_ctx, user_id, d)
                             .await;
                     }
                     GatewayClientFrame::VoiceChannelLeave { d } => {
+                        if let Some(rt) = state.sfu_runtime.read().await.as_ref() {
+                            let _ = rt.send(SfuRuntimeCommand::LeavePeer {
+                                room_name: format!("voice_{}", d.channel_id),
+                                user_id,
+                            });
+                        }
                         if let Some(pool) = state.db.as_ref() {
                             state
                                 .voice_channels
@@ -597,11 +622,43 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
                         }
                     }
                     GatewayClientFrame::VoiceChannelMediaState { d } => {
+                        if let Some(rt) = state.sfu_runtime.read().await.as_ref() {
+                            let _ = rt.send(SfuRuntimeCommand::SetMuted {
+                                user_id,
+                                muted: d.muted,
+                            });
+                        }
                         if let Some(pool) = state.db.as_ref() {
                             state
                                 .voice_channels
                                 .update_media_state(pool, &state.gateway, user_id, d)
                                 .await;
+                        }
+                    }
+                    GatewayClientFrame::SfuSignal { d } => {
+                        let rt = state.sfu_runtime.read().await.clone();
+                        if let Some(rt) = rt {
+                            let display_name = if let Some(pool) = state.db.as_ref() {
+                                sqlx::query_scalar::<_, String>(
+                                    "SELECT display_name FROM users WHERE id = $1",
+                                )
+                                .bind(user_id)
+                                .fetch_optional(pool)
+                                .await
+                                .ok()
+                                .flatten()
+                                .unwrap_or_else(|| String::from("User"))
+                            } else {
+                                String::from("User")
+                            };
+                            if let Err(err) = rt.send_signal(
+                                user_id,
+                                display_name,
+                                PeerCapabilities::default(),
+                                d,
+                            ) {
+                                tracing::debug!(?user_id, %err, "failed to forward SFU signal");
+                            }
                         }
                     }
                 }
@@ -615,6 +672,11 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
     writer_task.abort();
     let (is_now_offline, custom_status) =
         state.gateway.unregister_connection(user_id, conn_id).await;
+    if is_now_offline {
+        if let Some(rt) = state.sfu_runtime.read().await.as_ref() {
+            let _ = rt.send(SfuRuntimeCommand::RemoveUserEverywhere { user_id });
+        }
+    }
     if is_now_offline && let Some(pool) = state.db.as_ref() {
         state
             .calls

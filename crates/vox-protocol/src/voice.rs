@@ -227,6 +227,32 @@ pub enum SfuTrackKind {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SfuTrackHint {
+    pub stream_id: String,
+    pub track_id: String,
+    pub user_id: Uuid,
+    pub display_name: String,
+    pub kind: SfuTrackKind,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SfuActiveSpeakersData {
+    pub room_name: String,
+    pub speaker_ids: Vec<Uuid>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SfuDiagnosticsData {
+    pub room_name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rtt_ms: Option<u32>,
+    pub ingress_bitrate_kbps: u32,
+    pub egress_bitrate_kbps: u32,
+    pub packet_loss_pct: u32,
+    pub active_tracks: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "action", rename_all = "snake_case")]
 pub enum SfuSignalMessage {
     Join {
@@ -235,6 +261,8 @@ pub enum SfuSignalMessage {
     Offer {
         room_name: String,
         sdp: String,
+        #[serde(default)]
+        track_hints: Vec<SfuTrackHint>,
     },
     Answer {
         room_name: String,
@@ -246,6 +274,15 @@ pub enum SfuSignalMessage {
     },
     Leave {
         room_name: String,
+    },
+    SetMuted {
+        room_name: String,
+        muted: bool,
+    },
+    RequestKeyframe {
+        room_name: String,
+        source_user_id: Uuid,
+        kind: SfuTrackKind,
     },
     TrackPublished {
         room_name: String,

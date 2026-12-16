@@ -6,7 +6,8 @@ use crate::{
     friends::{FriendRequestDto, PresenceUpdateData},
     voice::{
         CallIceCandidateData, CallIdData, CallInviteData, CallMediaStateData, CallSdpData,
-        CallSessionDto, VoiceChannelActionData, VoiceChannelMediaStateData, VoiceChannelStateDto,
+        CallSessionDto, SfuActiveSpeakersData, SfuBackendKind, SfuDiagnosticsData,
+        SfuSignalMessage, VoiceChannelActionData, VoiceChannelMediaStateData, VoiceChannelStateDto,
     },
 };
 
@@ -185,6 +186,7 @@ pub enum GatewayClientFrame {
     CallMediaState { d: CallMediaStateData },
     VoiceChannelLeave { d: VoiceChannelActionData },
     VoiceChannelMediaState { d: VoiceChannelMediaStateData },
+    SfuSignal { d: SfuSignalMessage },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -315,8 +317,13 @@ pub enum GatewayServerEvent {
         livekit_url: String,
         room_name: String,
         token: String,
+        #[serde(default)]
+        sfu_backend: SfuBackendKind,
     },
     VoiceChannelState(VoiceChannelStateDto),
+    SfuSignal(SfuSignalMessage),
+    SfuActiveSpeakers(SfuActiveSpeakersData),
+    SfuDiagnostics(SfuDiagnosticsData),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

@@ -8,7 +8,7 @@ use std::{
 use sqlx::PgPool;
 use tokio::sync::RwLock;
 use vox_protocol::LinkEmbedDto;
-use vox_sfu::{SfuRoomManager, VoxSfuConfig};
+use vox_sfu::{SfuRoomManager, SfuRuntimeHandle, VoxSfuConfig};
 
 use crate::{
     auth::{crypto::JwtSigner, rate_limit::RateLimiter},
@@ -30,6 +30,7 @@ pub struct ServerState {
     pub calls: Arc<CallSignalingManager>,
     pub voice_channels: Arc<VoiceChannelManager>,
     pub sfu: Arc<SfuRoomManager>,
+    pub sfu_runtime: Arc<RwLock<Option<SfuRuntimeHandle>>>,
     pub embed_cache: Arc<RwLock<HashMap<String, (Instant, LinkEmbedDto)>>>,
 }
 
@@ -70,7 +71,16 @@ impl ServerState {
             calls: Arc::new(CallSignalingManager::new()),
             voice_channels: Arc::new(VoiceChannelManager::new()),
             sfu,
+            sfu_runtime: Arc::new(RwLock::new(None)),
             embed_cache: Arc::new(RwLock::new(HashMap::new())),
         })
+    }
+
+    pub async fn sfu_local_candidate(&self) -> Option<SocketAddr> {
+        self.sfu_runtime
+            .read()
+            .await
+            .as_ref()
+            .map(|h| h.local_candidate_addr)
     }
 }

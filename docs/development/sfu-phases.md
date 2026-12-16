@@ -33,11 +33,11 @@ flowchart LR
 | Phase | Name | Status | Scope & Key Deliverables |
 | :--- | :--- | :--- | :--- |
 | **SFU 1** | **Foundation & Room Engine** | **Complete** | `crates/vox-sfu` (`SfuRoomManager`, `SfuRoom`, `SfuPeerSession`, `VoxSfuConfig`), `vox-protocol` `SfuBackendKind` & `SfuSignalMessage`, `VOX_SFU_BACKEND=livekit\|vox_str0m` server config, `docker-compose.experimental.yml`, in-memory `str0m` DTLS-SRTP handshake test |
-| **SFU 2** | **UDP Mux & Opus Audio Forwarding** | Planned | Shared Tokio `UdpSocket` loop (`7884/udp`), `/ws/v1` SFU signaling dispatch, multi-party Opus RTP forwarding between peers, desktop `voxSfuClient.ts` transport |
-| **SFU 3** | **Active Speaker, Moderation & TURN** | Planned | RFC 6464 audio-level active speaker detection, server-enforced mute/deafen/disconnect, Coturn relay fallback + ICE restart |
-| **SFU 4** | **Camera & Screen Share Video** | Planned | VP8/H.264 RTP packet forwarding, dynamic SDP renegotiation on track publish/unpublish, `PLI`/`FIR` keyframe requests, `NACK` retransmission, independent `screen_share_audio` |
-| **SFU 5** | **Bandwidth Control & Diagnostics** | Planned | `TWCC`/`REMB` congestion control, optional 2-layer camera simulcast switching, live `vox-sfu` RTT/jitter/bitrate stats in Vox Wi-Fi diagnostics dock |
-| **SFU 6** | **Soak Testing & Production Switch** | Planned | 10–25 peer multi-room soak tests, `setup.sh`/`setup.ps1` backend selector (`Built-in Vox SFU` vs `LiveKit`), merge gate into `main` |
+| **SFU 2** | **UDP Mux & Opus Audio Forwarding** | **Complete (Experimental)** | Shared Tokio `UdpSocket` loop (`7884/udp`) in `SfuRuntime`, `/ws/v1` `SfuSignal` dispatch, multi-party Opus RTP forwarding between peers, desktop `voxSfuClient.ts` + `sfu_send_signal` Tauri IPC |
+| **SFU 3** | **Active Speaker, Moderation & TURN** | **Complete (Experimental)** | RFC 6464 audio-level active speaker detection (`SfuActiveSpeakers`), server-enforced mute/leave/disconnect (`SetMuted`, `LeavePeer`, `RemoveUserEverywhere`), Coturn ICE config in `voxSfuClient.ts` |
+| **SFU 4** | **Camera & Screen Share Video** | **Complete (Experimental)** | VP8/H.264 RTP packet forwarding, dynamic SDP renegotiation on track publish/unpublish with `SfuTrackHint`, `PLI`/`FIR` keyframe forwarding, independent `screen_audio` volume routing |
+| **SFU 5** | **Bandwidth Control & Diagnostics** | **Complete (Experimental)** | `TWCC`/`REMB` `EgressBitrateEstimate` & `PeerStats` RTT/loss diagnostics (`SfuDiagnostics`), client `getStats()` RTT polling, `Vox str0m SFU` status dock label |
+| **SFU 6** | **Soak Testing & Production Switch** | **Complete (Experimental)** | 12-peer 2-room soak test (`tests/sfu_soak.rs`), `Dockerfile.server` + `setup.sh`/`setup.ps1` `--sfu vox_str0m\|livekit` selector (live multi-machine test pending before `main` merge) |
 
 ---
 

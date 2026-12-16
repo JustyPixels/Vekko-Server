@@ -5,9 +5,11 @@ WORKDIR /app
 
 COPY Cargo.toml Cargo.lock* rustfmt.toml ./
 COPY crates/vox-protocol/Cargo.toml crates/vox-protocol/Cargo.toml
+COPY crates/vox-sfu/Cargo.toml crates/vox-sfu/Cargo.toml
 COPY server/Cargo.toml server/Cargo.toml
 
 COPY crates/vox-protocol crates/vox-protocol
+COPY crates/vox-sfu crates/vox-sfu
 COPY server server
 
 RUN cargo build --release -p vox-server
@@ -25,6 +27,7 @@ COPY --from=builder /app/target/release/vox-server /usr/local/bin/vox-server
 
 USER vox
 EXPOSE 8080
+EXPOSE 7884/udp
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD ["/usr/local/bin/vox-server", "healthcheck"]

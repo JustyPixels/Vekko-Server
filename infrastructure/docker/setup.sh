@@ -27,6 +27,8 @@ SMTP_USER=""
 SMTP_PASS=""
 SMTP_FROM="noreply@localhost"
 ENABLE_VOICE="true"
+SFU_BACKEND="vox_str0m"
+SFU_PUBLIC_IP=""
 MAX_UPLOAD_MB="25"
 NO_START="false"
 DRY_RUN="false"
@@ -47,7 +49,8 @@ Options:
   --dns-token <token>   DNS API token (Mode 2)
   --tunnel-token <tok>  Cloudflare Tunnel token (Mode 3)
   --smtp-mode <mode>    mailpit | custom
-  --voice <true|false>  Include LiveKit SFU + Coturn (default: true)
+  --voice <true|false>  Include SFU + Coturn voice/video stack (default: true)
+  --sfu <backend>       vox_str0m (embedded, default) | livekit
   --max-upload-mb <n>   Max attachment size in MiB (default: 25)
   --no-start            Generate files without running docker compose up
   --dry-run             Same as --no-start
@@ -66,6 +69,7 @@ while [[ $# -gt 0 ]]; do
     --tunnel-token) CF_TUNNEL_TOKEN="${2:-}"; shift 2 ;;
     --smtp-mode) SMTP_MODE="${2:-}"; shift 2 ;;
     --voice) ENABLE_VOICE="${2:-true}"; shift 2 ;;
+    --sfu) SFU_BACKEND="${2:-vox_str0m}"; shift 2 ;;
     --max-upload-mb) MAX_UPLOAD_MB="${2:-25}"; shift 2 ;;
     --no-start) NO_START="true"; shift ;;
     --dry-run) DRY_RUN="true"; NO_START="true"; shift ;;
@@ -317,8 +321,16 @@ fi
 
 if [[ -t 0 && "$NO_START" != "true" ]]; then
   echo ""
-  v_ans="$(prompt "Enable LiveKit SFU + Coturn voice/video stack? (yes/no)" "yes")"
+  v_ans="$(prompt "Enable SFU + Coturn voice/video stack? (yes/no)" "yes")"
   [[ "$v_ans" =~ ^[Nn] ]] && ENABLE_VOICE="false" || ENABLE_VOICE="true"
+  if [[ "$ENABLE_VOICE" == "true" ]]; then
+    echo "SFU Backend: 1) vox_str0m (embedded Rust SFU, recommended)  2) livekit (external container)"
+    sfu_ans="$(prompt "Select SFU backend (1 or 2)" "1")"
+    [[ "$sfu_ans" == "2" || "$sfu_ans" == "livekit" ]] && SFU_BACKEND="livekit" || SFU_BACKEND="vox_str0m"
+    if [[ "$SFU_BACKEND" == "vox_str0m" && "$MODE" != "5" ]]; then
+      SFU_PUBLIC_IP="$(prompt "Public IPv4 for vox_str0m ICE host candidate (blank = auto-detect)" "")"
+    fi
+  fi
   MAX_UPLOAD_MB="$(prompt "Max attachment upload size (MiB)" "$MAX_UPLOAD_MB")"
 fi
 
@@ -494,6 +506,10 @@ VOX_STUN_URLS=${VOX_STUN_URLS}
 VOX_TURN_URLS=${VOX_TURN_URLS}
 VOX_TURN_STATIC_SECRET=${VOX_TURN_STATIC_SECRET}
 
+VOX_SFU_BACKEND=${SFU_BACKEND}
+VOX_SFU_UDP_PORT=7884
+VOX_SFU_PUBLIC_IP=${SFU_PUBLIC_IP}
+
 VOX_LIVEKIT_URL=${VOX_LIVEKIT_URL}
 VOX_LIVEKIT_API_KEY=${VOX_LIVEKIT_API_KEY}
 VOX_LIVEKIT_API_SECRET=${VOX_LIVEKIT_API_SECRET}
@@ -564,6 +580,9 @@ services:
       VOX_STUN_URLS: ${VOX_STUN_URLS:-}
       VOX_TURN_URLS: ${VOX_TURN_URLS:-}
       VOX_TURN_STATIC_SECRET: ${VOX_TURN_STATIC_SECRET:-}
+      VOX_SFU_BACKEND: ${VOX_SFU_BACKEND:-vox_str0m}
+      VOX_SFU_UDP_PORT: ${VOX_SFU_UDP_PORT:-7884}
+      VOX_SFU_PUBLIC_IP: ${VOX_SFU_PUBLIC_IP:-}
       VOX_LIVEKIT_URL: ${VOX_LIVEKIT_URL:-}
       VOX_LIVEKIT_API_KEY: ${VOX_LIVEKIT_API_KEY:-}
       VOX_LIVEKIT_API_SECRET: ${VOX_LIVEKIT_API_SECRET:-}
@@ -578,11 +597,20 @@ services:
       - vox_attachments:/data/attachments
 EOF
 
-if [[ "$MODE" == "4" || "$MODE" == "5" ]]; then
+if [[ "$MODE" == "4" || "$MODE" == "5" || ( "$ENABLE_VOICE" == "true" && "$SFU_BACKEND" == "vox_str0m" ) ]]; then
   cat >> docker-compose.generated.yml <<'EOF'
     ports:
+EOF
+  if [[ "$MODE" == "4" || "$MODE" == "5" ]]; then
+    cat >> docker-compose.generated.yml <<'EOF'
       - "127.0.0.1:8080:8080"
 EOF
+  fi
+  if [[ "$ENABLE_VOICE" == "true" && "$SFU_BACKEND" == "vox_str0m" ]]; then
+    cat >> docker-compose.generated.yml <<'EOF'
+      - "7884:7884/udp"
+EOF
+  fi
 fi
 
 cat >> docker-compose.generated.yml <<'EOF'
@@ -605,7 +633,8 @@ EOF
 fi
 
 if [[ "$ENABLE_VOICE" == "true" ]]; then
-  cat >> docker-compose.generated.yml <<'EOF'
+  if [[ "$SFU_BACKEND" == "livekit" ]]; then
+    cat >> docker-compose.generated.yml <<'EOF'
 
   livekit:
     image: livekit/livekit-server:v1.8
@@ -615,17 +644,21 @@ if [[ "$ENABLE_VOICE" == "true" ]]; then
       - "7881:7881/tcp"
       - "7882:7882/udp"
 EOF
-  if [[ "$MODE" == "4" || "$MODE" == "5" ]]; then
-    cat >> docker-compose.generated.yml <<'EOF'
+    if [[ "$MODE" == "4" || "$MODE" == "5" ]]; then
+      cat >> docker-compose.generated.yml <<'EOF'
       - "127.0.0.1:7880:7880"
 EOF
-  fi
-  cat >> docker-compose.generated.yml <<'EOF'
+    fi
+    cat >> docker-compose.generated.yml <<'EOF'
     volumes:
       - ./livekit/livekit.generated.yaml:/etc/livekit.yaml:ro
     command: ["--config", "/etc/livekit.yaml"]
     networks:
       - vox_internal
+EOF
+  fi
+
+  cat >> docker-compose.generated.yml <<'EOF'
 
   coturn:
     image: coturn/coturn:4.6-alpine

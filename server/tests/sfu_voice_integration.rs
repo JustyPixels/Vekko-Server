@@ -420,6 +420,7 @@ async fn four_party_call_auto_upgrades_to_livekit_sfu() {
                     livekit_url,
                     room_name,
                     token,
+                    ..
                 },
             ..
         }) = serde_json::from_str(&text)

@@ -29,6 +29,8 @@ param(
   [string]$SmtpPass = "",
   [string]$SmtpFrom = "noreply@localhost",
   [bool]$EnableVoice = $true,
+  [ValidateSet("vox_str0m", "livekit")][string]$SfuBackend = "vox_str0m",
+  [string]$SfuPublicIp = "",
   [int]$MaxUploadMb = 25,
   [switch]$NoStart,
   [switch]$DryRun
@@ -180,8 +182,16 @@ if ($SmtpMode -eq "mailpit") {
 
 if ($Interactive) {
   Write-Host ""
-  $vAns = Read-Prompt "Enable LiveKit SFU + Coturn voice/video stack? (yes/no)" "yes"
+  $vAns = Read-Prompt "Enable SFU + Coturn voice/video stack? (yes/no)" "yes"
   $EnableVoice = -not ($vAns -match "^[Nn]")
+  if ($EnableVoice) {
+    Write-Host "SFU Backend: 1) vox_str0m (embedded Rust SFU, recommended)  2) livekit (external container)"
+    $sfuAns = Read-Prompt "Select SFU backend (1 or 2)" "1"
+    if ($sfuAns -eq "2" -or $sfuAns -eq "livekit") { $SfuBackend = "livekit" } else { $SfuBackend = "vox_str0m" }
+    if ($SfuBackend -eq "vox_str0m" -and $Mode -ne "5") {
+      $SfuPublicIp = Read-Prompt "Public IPv4 for vox_str0m ICE host candidate (blank = auto-detect)" ""
+    }
+  }
   $MaxUploadMb = [int](Read-Prompt "Max attachment upload size (MiB)" "$MaxUploadMb")
 }
 
@@ -329,6 +339,10 @@ $envLines = @(
   "VOX_TURN_URLS=$TurnUrls",
   "VOX_TURN_STATIC_SECRET=$TurnSecret",
   "",
+  "VOX_SFU_BACKEND=$SfuBackend",
+  "VOX_SFU_UDP_PORT=7884",
+  "VOX_SFU_PUBLIC_IP=$SfuPublicIp",
+  "",
   "VOX_LIVEKIT_URL=$LiveKitUrl",
   "VOX_LIVEKIT_API_KEY=$LiveKitKey",
   "VOX_LIVEKIT_API_SECRET=$LiveKitSecret",
@@ -393,6 +407,9 @@ services:
       VOX_STUN_URLS: ${VOX_STUN_URLS:-}
       VOX_TURN_URLS: ${VOX_TURN_URLS:-}
       VOX_TURN_STATIC_SECRET: ${VOX_TURN_STATIC_SECRET:-}
+      VOX_SFU_BACKEND: ${VOX_SFU_BACKEND:-vox_str0m}
+      VOX_SFU_UDP_PORT: ${VOX_SFU_UDP_PORT:-7884}
+      VOX_SFU_PUBLIC_IP: ${VOX_SFU_PUBLIC_IP:-}
       VOX_LIVEKIT_URL: ${VOX_LIVEKIT_URL:-}
       VOX_LIVEKIT_API_KEY: ${VOX_LIVEKIT_API_KEY:-}
       VOX_LIVEKIT_API_SECRET: ${VOX_LIVEKIT_API_SECRET:-}
@@ -407,12 +424,23 @@ services:
       - vox_attachments:/data/attachments
 '@
 
-if ($Mode -in @("4", "5")) {
+if ($Mode -in @("4", "5") -or ($EnableVoice -and $SfuBackend -eq "vox_str0m")) {
   $compose += @"
 
     ports:
+"@
+  if ($Mode -in @("4", "5")) {
+    $compose += @"
+
       - "127.0.0.1:8080:8080"
 "@
+  }
+  if ($EnableVoice -and $SfuBackend -eq "vox_str0m") {
+    $compose += @"
+
+      - "7884:7884/udp"
+"@
+  }
 }
 
 $compose += @'
@@ -436,7 +464,8 @@ if ($SmtpMode -eq "mailpit") {
 }
 
 if ($EnableVoice) {
-  $compose += @'
+  if ($SfuBackend -eq "livekit") {
+    $compose += @'
 
   livekit:
     image: livekit/livekit-server:v1.8
@@ -446,19 +475,23 @@ if ($EnableVoice) {
       - "7881:7881/tcp"
       - "7882:7882/udp"
 '@
-  if ($Mode -in @("4", "5")) {
-    $compose += @"
+    if ($Mode -in @("4", "5")) {
+      $compose += @"
 
       - "127.0.0.1:7880:7880"
 "@
-  }
-  $compose += @'
+    }
+    $compose += @'
 
     volumes:
       - ./livekit/livekit.generated.yaml:/etc/livekit.yaml:ro
     command: ["--config", "/etc/livekit.yaml"]
     networks:
       - vox_internal
+'@
+  }
+
+  $compose += @'
 
   coturn:
     image: coturn/coturn:4.6-alpine

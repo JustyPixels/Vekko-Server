@@ -96,6 +96,7 @@ pub async fn mint_voice_channel_token(
             can_subscribe,
         )?,
         SfuBackendKind::VoxStr0m => {
+            let local_candidate = state.sfu_local_candidate().await;
             state
                 .sfu
                 .join_peer(
@@ -108,7 +109,7 @@ pub async fn mint_voice_channel_token(
                         can_share_screen,
                         can_subscribe,
                     },
-                    None,
+                    local_candidate,
                 )
                 .await
                 .map_err(|e| AppError::Internal(format!("Vox SFU join failed: {e}")))?;
@@ -213,6 +214,7 @@ pub async fn mint_call_sfu_token(
             true,
         )?,
         SfuBackendKind::VoxStr0m => {
+            let local_candidate = state.sfu_local_candidate().await;
             state
                 .sfu
                 .join_peer(
@@ -220,7 +222,7 @@ pub async fn mint_call_sfu_token(
                     user.user_id,
                     display_name.clone(),
                     PeerCapabilities::default(),
-                    None,
+                    local_candidate,
                 )
                 .await
                 .map_err(|e| AppError::Internal(format!("Vox SFU join failed: {e}")))?;
