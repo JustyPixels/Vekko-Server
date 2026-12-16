@@ -361,3 +361,74 @@ pub struct GifSearchResponse {
     pub configured: bool,
     pub items: Vec<GifItemDto>,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::voice::{
+        SfuActiveSpeakersData, SfuDiagnosticsData, SfuSignalMessage, SfuTrackHint, SfuTrackKind,
+    };
+
+    #[test]
+    fn sfu_gateway_frames_round_trip_serde() {
+        let uid = Uuid::now_v7();
+        let frames = vec![
+            GatewayServerFrame::Dispatch {
+                seq: 1,
+                event: GatewayServerEvent::SfuSignal(SfuSignalMessage::Offer {
+                    room_name: String::from("voice_1"),
+                    sdp: String::from("v=0\r\n"),
+                    track_hints: vec![SfuTrackHint {
+                        stream_id: String::from("vox-1"),
+                        track_id: String::from("trk-1"),
+                        user_id: uid,
+                        display_name: String::from("Alice"),
+                        kind: SfuTrackKind::Microphone,
+                    }],
+                }),
+            },
+            GatewayServerFrame::Dispatch {
+                seq: 2,
+                event: GatewayServerEvent::SfuSignal(SfuSignalMessage::Answer {
+                    room_name: String::from("voice_1"),
+                    sdp: String::from("v=0\r\n"),
+                }),
+            },
+            GatewayServerFrame::Dispatch {
+                seq: 3,
+                event: GatewayServerEvent::SfuActiveSpeakers(SfuActiveSpeakersData {
+                    room_name: String::from("voice_1"),
+                    speaker_ids: vec![uid],
+                }),
+            },
+            GatewayServerFrame::Dispatch {
+                seq: 4,
+                event: GatewayServerEvent::SfuDiagnostics(SfuDiagnosticsData {
+                    room_name: String::from("voice_1"),
+                    rtt_ms: Some(18),
+                    ingress_bitrate_kbps: 64,
+                    egress_bitrate_kbps: 128,
+                    packet_loss_pct: 0,
+                    active_tracks: 2,
+                }),
+            },
+        ];
+
+        for frame in frames {
+            let json = serde_json::to_string(&frame).unwrap();
+            let decoded: GatewayServerFrame = serde_json::from_str(&json).unwrap();
+            assert_eq!(frame, decoded);
+        }
+
+        let client_frame = GatewayClientFrame::SfuSignal {
+            d: SfuSignalMessage::Offer {
+                room_name: String::from("voice_1"),
+                sdp: String::from("v=0\r\n"),
+                track_hints: Vec::new(),
+            },
+        };
+        let c_json = serde_json::to_string(&client_frame).unwrap();
+        let c_decoded: GatewayClientFrame = serde_json::from_str(&c_json).unwrap();
+        assert_eq!(client_frame, c_decoded);
+    }
+}

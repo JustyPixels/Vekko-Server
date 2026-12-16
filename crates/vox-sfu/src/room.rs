@@ -131,6 +131,7 @@ impl SfuPeerSession {
     ) -> Result<Self, SfuError> {
         let now = Instant::now();
         let mut rtc = Rtc::builder()
+            .set_ice_lite(true)
             .set_stats_interval(Some(Duration::from_secs(2)))
             .enable_bwe(Some(Bitrate::kbps(2500)))
             .build(now);
@@ -273,6 +274,7 @@ impl SfuPeerSession {
                 Output::Event(ev) => match ev {
                     Event::Connected => {
                         self.connected = true;
+                        tracing::info!(user_id = %self.user_id, "vox-sfu peer DTLS-SRTP connected");
                     }
                     Event::MediaAdded(ma) => {
                         drained.added_media.push((ma.mid, ma.kind, ma.direction));
@@ -523,6 +525,7 @@ impl SfuRoomManager {
                 peer.track_hints = track_hints;
             }
             answer_sdp = peer.accept_offer(offer_sdp)?;
+            tracing::info!(%room_name, %user_id, "vox-sfu accepted peer SDP offer");
             let mut drained = peer.drain(now)?;
             let transmits = std::mem::take(&mut drained.transmits);
             Self::push_transmits(&mut actions, transmits);

@@ -56,6 +56,15 @@ async fn main() -> anyhow::Result<()> {
             .context("automatic database migration failed")?;
     }
 
+    let mut config = config;
+    if config.sfu.backend == SfuBackendKind::VoxStr0m
+        && config.sfu.public_ip.is_none()
+        && let Some(resolved_ip) = resolve_public_ipv4_from_url(config.public_url.as_deref()).await
+    {
+        tracing::info!(%resolved_ip, "resolved VOX_SFU_PUBLIC_IP from VOX_PUBLIC_URL");
+        config.sfu.public_ip = Some(resolved_ip);
+    }
+
     let bind_addr = config.bind_addr;
     let sfu_backend = config.sfu.backend;
     let sfu_udp_port = config.sfu.udp_port;
@@ -142,4 +151,28 @@ async fn shutdown_signal() {
     if let Err(err) = tokio::signal::ctrl_c().await {
         tracing::error!(?err, "failed to listen for ctrl-c signal");
     }
+}
+
+async fn resolve_public_ipv4_from_url(public_url: Option<&str>) -> Option<std::net::IpAddr> {
+    let raw = public_url?.trim();
+    let without_scheme = raw
+        .strip_prefix("https://")
+        .or_else(|| raw.strip_prefix("http://"))?;
+    let host_port = without_scheme.split('/').next()?.trim();
+    let host = host_port
+        .rsplit_once(':')
+        .map(|(h, _)| h)
+        .unwrap_or(host_port)
+        .trim_matches(['[', ']']);
+    if host.is_empty() || host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" {
+        return None;
+    }
+    if let Ok(ip) = host.parse::<std::net::Ipv4Addr>() {
+        return Some(std::net::IpAddr::V4(ip));
+    }
+    let addrs = tokio::net::lookup_host((host, 0)).await.ok()?;
+    addrs
+        .into_iter()
+        .map(|a| a.ip())
+        .find(std::net::IpAddr::is_ipv4)
 }
