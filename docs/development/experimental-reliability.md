@@ -1,6 +1,14 @@
-# Experimental Vox reliability review · 0.4.5-experimental.1
+# Experimental Vox reliability review · 0.4.5-experimental.2
 
-This is an unpublished test build for the paired experimental branches. Use both repositories at the same version. The earlier stable workspace and its standalone server copy are separate checkouts.
+## Community calls and screen sharing · experimental.2
+
+Token reservation can precede WebRTC setup. The SFU now defers subscriptions until it accepts the initial offer. The desktop applies signals in sequence and retries its own offer after answering a conflicting server offer.
+
+Screen sharing targets up to 2, 5, 8 or 14 Mbps at 360p, 720p, 1080p or larger sizes. Above 30 FPS those limits increase by 50%. Both paths allow congestion control to reduce bitrate. At 30 FPS and above the browser favors motion and can reduce resolution.
+
+Two automated Chromium clients received distinct tones through a remote str0m server with the media patch on the existing deployment. With synthetic 720p30 motion, one receiver decoded 137 frames in 5.01 seconds. In reverse with a concurrent camera, the other decoded 101 in 4.92 seconds. Simultaneous shares reached about 30 FPS each with variable resolution. A local WebRTC pair using the private sender decoded 149 frames in 5.00 seconds. These short samples exclude physical devices, the packaged WebView and sustained WAN testing.
+
+This is a prerelease for the paired experimental branches. Use both repositories at the same version. The earlier stable workspace and its standalone server copy are separate checkouts.
 
 The desktop uses a separate experimental application ID, OS keyring service and startup entry. Sign in again and set up your devices in this profile. Your existing stable profile remains in place.
 

@@ -153,7 +153,8 @@ impl SfuRuntime {
 
         tokio::spawn(async move {
             let mut buf = vec![0u8; 65_535];
-            let mut tick = tokio::time::interval(Duration::from_millis(15));
+            // Service str0m pacing deadlines between bursts of video packets.
+            let mut tick = tokio::time::interval(Duration::from_millis(2));
             tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
 
             loop {

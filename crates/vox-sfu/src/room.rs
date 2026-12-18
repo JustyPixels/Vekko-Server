@@ -97,6 +97,7 @@ pub struct SfuPeerSession {
     pub subscriptions: HashMap<(Uuid, Mid), Mid>,
     retired_mids: Vec<Mid>,
     pub egress_sources: HashMap<Mid, (Uuid, Mid)>,
+    initial_offer_received: bool,
     pub pending_offer: Option<SdpPendingOffer>,
     pub needs_renegotiate: bool,
     pub track_hints: Vec<SfuTrackHint>,
@@ -134,7 +135,8 @@ impl SfuPeerSession {
         let mut rtc = Rtc::builder()
             .set_ice_lite(true)
             .set_stats_interval(Some(Duration::from_secs(2)))
-            .enable_bwe(Some(Bitrate::kbps(2500)))
+            .set_send_buffer_video(2048)
+            .enable_bwe(Some(Bitrate::kbps(5000)))
             .build(now);
         if let Some(addr) = local_candidate_addr {
             let candidate =
@@ -152,6 +154,7 @@ impl SfuPeerSession {
             subscriptions: HashMap::new(),
             retired_mids: Vec::new(),
             egress_sources: HashMap::new(),
+            initial_offer_received: false,
             pending_offer: None,
             needs_renegotiate: false,
             track_hints: Vec::new(),
@@ -174,6 +177,7 @@ impl SfuPeerSession {
             .sdp_api()
             .accept_offer(offer)
             .map_err(|e| SfuError::Rtc(e.to_string()))?;
+        self.initial_offer_received = true;
         Ok(answer.to_sdp_string())
     }
 
@@ -521,8 +525,14 @@ impl SfuRoomManager {
                 .peers
                 .get_mut(&user_id)
                 .ok_or_else(|| SfuError::PeerNotFound(user_id, room_name.to_string()))?;
-            peer.track_hints = track_hints;
+            // On glare the browser rolls back and retries after answering our offer.
+            if peer.pending_offer.is_some() {
+                return Err(SfuError::Rtc(
+                    "client offer crossed pending SFU offer".into(),
+                ));
+            }
             answer_sdp = peer.accept_offer(offer_sdp)?;
+            peer.track_hints = track_hints;
             tracing::info!(%room_name, %user_id, "vox-sfu accepted peer SDP offer");
             let mut drained = peer.drain(now)?;
             let transmits = std::mem::take(&mut drained.transmits);
@@ -705,6 +715,7 @@ impl SfuRoomManager {
 
         for (room_name, room) in rooms.iter_mut() {
             let peer_ids: Vec<Uuid> = room.peers.keys().copied().collect();
+            let mut media_changed = false;
             let mut closed_peers = Vec::new();
             let mut media_batches = Vec::new();
 
@@ -720,6 +731,15 @@ impl SfuRoomManager {
                 }
                 if let Ok(drained) = peer.drain(now) {
                     Self::push_transmits(&mut actions, drained.transmits.clone());
+                    if !drained.added_media.is_empty() || !drained.changed_media.is_empty() {
+                        Self::apply_media_changes(
+                            peer,
+                            uid,
+                            &drained.added_media,
+                            &drained.changed_media,
+                        );
+                        media_changed = true;
+                    }
                     if drained.closed {
                         closed_peers.push(uid);
                     }
@@ -754,14 +774,15 @@ impl SfuRoomManager {
                 room.peers.remove(&closed_uid);
                 room.retire_publisher(closed_uid);
             }
-            if room
-                .peers
-                .values()
-                .any(|peer| !peer.retired_mids.is_empty() && peer.pending_offer.is_none())
+            if (media_changed
+                || room
+                    .peers
+                    .values()
+                    .any(|peer| !peer.retired_mids.is_empty() && peer.pending_offer.is_none()))
                 && let Err(err) =
                     Self::reconcile_room_subscriptions(room_name, room, now, &mut actions)
             {
-                tracing::warn!(%err,"could not retire departed SFU tracks");
+                tracing::warn!(%err,"could not update SFU tracks");
             }
 
             let mut next_speakers: Vec<Uuid> = room
@@ -866,7 +887,8 @@ impl SfuRoomManager {
             let Some(sub) = room.peers.get_mut(&sub_id) else {
                 continue;
             };
-            if !sub.capabilities.can_subscribe {
+            // The HTTP token reserves a seat before the WebView is ready for SDP.
+            if !sub.initial_offer_received || !sub.capabilities.can_subscribe {
                 continue;
             }
             let missing: Vec<PublishedTrack> = all_published
@@ -917,6 +939,19 @@ impl SfuRoomManager {
                 added_pairs.push(((t.owner_id, t.mid), out_mid));
             }
             if let Some((offer, pending)) = changes.apply() {
+                let video = all_published
+                    .iter()
+                    .filter(|track| {
+                        track.owner_id != sub_id && track.media_kind == MediaKind::Video
+                    })
+                    .count();
+                sub.rtc
+                    .bwe()
+                    .set_desired_bitrate(Bitrate::kbps(match video {
+                        0 => 128,
+                        1 => 8000,
+                        _ => 14000,
+                    }));
                 sub.pending_offer = Some(pending);
                 sub.needs_renegotiate = false;
                 sub.retired_mids.clear();
@@ -1462,6 +1497,30 @@ mod tests {
         let mut actions = Vec::new();
         SfuRoomManager::reconcile_room_subscriptions(room, state, Instant::now(), &mut actions)
             .unwrap();
+        assert!(
+            actions.is_empty(),
+            "must not signal a token-only participant"
+        );
+        assert!(state.peers[&subscriber].pending_offer.is_none());
+        drop(rooms);
+        let mut listener = Rtc::new(Instant::now());
+        listener.add_local_candidate(
+            Candidate::host("127.0.0.1:42101".parse().unwrap(), Protocol::Udp).unwrap(),
+        );
+        let mut listener_changes = listener.sdp_api();
+        listener_changes.add_media(MediaKind::Audio, Direction::SendOnly, None, None, None);
+        let (initial, _) = listener_changes.apply().unwrap();
+        let (_, actions) = sfu
+            .handle_offer(room, subscriber, &initial.to_sdp_string(), Vec::new())
+            .await
+            .unwrap();
+        assert!(matches!(
+            actions.first(),
+            Some(SfuEngineAction::SendSignal {
+                signal: SfuSignalMessage::Answer { .. },
+                ..
+            })
+        ));
         let (sdp, hints) = actions
             .iter()
             .find_map(|action| match action {
@@ -1486,7 +1545,6 @@ mod tests {
             assert_eq!(hint.display_name, "Verified");
             assert!(sdp.contains(&format!("msid:{} {}", hint.stream_id, hint.track_id)));
         }
-        drop(rooms);
         sfu.leave_peer(room, publisher).await.unwrap();
         let rooms = sfu.rooms.read().await;
         let peer = &rooms[room].peers[&subscriber];

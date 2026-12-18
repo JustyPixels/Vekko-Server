@@ -1,10 +1,14 @@
 # Vox Milestones & Acceptance Criteria
 
+## Community calls and screen sharing · experimental.2
+
+Reserve two voice tokens before joining. Verify two-way speech and start both screen shares simultaneously. Toggle camera, stop sharing and confirm speech continues. Repeat on two physical Windows machines with a moving game and measure received resolution and decoded frames.
+
 ## Experimental reliability patch · 2026-12-18
 
 Check microphone mute, shared audio continuity and screen track removal with two clients on the embedded SFU.
 
-[0.4.5-experimental.1](experimental-reliability.md) pairs the str0m desktop and server. Account isolation, full retries, access checks, attachment transactions, PTT gating, replay recovery and the self-host package are implemented. Hardware and clean deployment acceptance remain open. Earlier release tables are historical.
+[0.4.5-experimental.2](experimental-reliability.md) pairs the str0m desktop and server. Account isolation, full retries, access checks, attachment transactions, PTT gating, replay recovery and the self-host package are implemented. Hardware and clean deployment acceptance remain open. Earlier release tables are historical.
 
 
 ---
