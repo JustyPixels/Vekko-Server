@@ -1,5 +1,5 @@
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     net::SocketAddr,
     time::{Duration, Instant},
 };
@@ -95,6 +95,7 @@ pub struct SfuPeerSession {
     pub remote_addr: Option<SocketAddr>,
     pub published_tracks: HashMap<Mid, PublishedTrack>,
     pub subscriptions: HashMap<(Uuid, Mid), Mid>,
+    retired_mids: Vec<Mid>,
     pub egress_sources: HashMap<Mid, (Uuid, Mid)>,
     pub pending_offer: Option<SdpPendingOffer>,
     pub needs_renegotiate: bool,
@@ -149,6 +150,7 @@ impl SfuPeerSession {
             remote_addr: None,
             published_tracks: HashMap::new(),
             subscriptions: HashMap::new(),
+            retired_mids: Vec::new(),
             egress_sources: HashMap::new(),
             pending_offer: None,
             needs_renegotiate: false,
@@ -317,29 +319,18 @@ impl SfuPeerSession {
     }
 
     fn classify_new_media(&self, mid: Mid, kind: MediaKind) -> SfuTrackKind {
-        let target = match kind {
-            MediaKind::Audio => "audio",
-            MediaKind::Video => "video",
-        };
-        // Match against unallocated track hints for this media kind in order
-        let used_ids: HashSet<&str> = self
-            .published_tracks
-            .values()
-            .map(|t| t.track_id.as_str())
-            .collect();
-        for hint in &self.track_hints {
-            if used_ids.contains(hint.track_id.as_str()) {
-                continue;
-            }
-            let hint_is_audio = matches!(
-                hint.kind,
-                SfuTrackKind::Microphone | SfuTrackKind::ScreenAudio
-            );
-            if (target == "audio" && hint_is_audio) || (target == "video" && !hint_is_audio) {
-                return hint.kind;
-            }
+        // Browser track ids and subscriber-facing ids are different namespaces.
+        if let Some(media) = self.rtc.media(mid)
+            && let Some(hint) = self.track_hints.iter().find(|hint| {
+                let audio = matches!(
+                    hint.kind,
+                    SfuTrackKind::Microphone | SfuTrackKind::ScreenAudio
+                );
+                hint.track_id == media.track_id() && audio == (kind == MediaKind::Audio)
+            })
+        {
+            return hint.kind;
         }
-        let _ = mid;
         match kind {
             MediaKind::Audio => SfuTrackKind::Microphone,
             MediaKind::Video => SfuTrackKind::Camera,
@@ -365,6 +356,21 @@ pub struct SfuRoom {
 }
 
 impl SfuRoom {
+    // Keep outgoing mids until str0m can negotiate their removal, even if a
+    // replacement publisher immediately reuses the same source mid.
+    fn retire_publisher(&mut self, owner: Uuid) {
+        for peer in self.peers.values_mut() {
+            peer.subscriptions.retain(|(user, _), mid| {
+                if *user != owner {
+                    return true;
+                }
+                peer.retired_mids.push(*mid);
+                peer.egress_sources.remove(mid);
+                false
+            });
+        }
+    }
+
     #[must_use]
     pub fn new(room_name: impl Into<String>) -> Self {
         Self {
@@ -422,7 +428,9 @@ impl SfuRoomManager {
 
         let session =
             SfuPeerSession::new(user_id, display_name, capabilities, local_candidate_addr)?;
-        room.peers.insert(user_id, session);
+        if room.peers.insert(user_id, session).is_some() {
+            room.retire_publisher(user_id);
+        }
         Ok(room.peers.len())
     }
 
@@ -434,11 +442,7 @@ impl SfuRoomManager {
         if room.peers.remove(&user_id).is_none() {
             return Err(SfuError::PeerNotFound(user_id, room_name.to_string()));
         }
-        for peer in room.peers.values_mut() {
-            peer.subscriptions.retain(|(owner, _), _| *owner != user_id);
-            peer.egress_sources
-                .retain(|_, (owner, _)| *owner != user_id);
-        }
+        room.retire_publisher(user_id);
         let remaining = room.peers.len();
         if remaining == 0 {
             rooms.remove(room_name);
@@ -453,11 +457,7 @@ impl SfuRoomManager {
 
         for (room_name, room) in rooms.iter_mut() {
             if room.peers.remove(&user_id).is_some() {
-                for peer in room.peers.values_mut() {
-                    peer.subscriptions.retain(|(owner, _), _| *owner != user_id);
-                    peer.egress_sources
-                        .retain(|_, (owner, _)| *owner != user_id);
-                }
+                room.retire_publisher(user_id);
                 if room.peers.is_empty() {
                     empty_rooms.push(room_name.clone());
                 } else {
@@ -521,9 +521,7 @@ impl SfuRoomManager {
                 .peers
                 .get_mut(&user_id)
                 .ok_or_else(|| SfuError::PeerNotFound(user_id, room_name.to_string()))?;
-            if !track_hints.is_empty() {
-                peer.track_hints = track_hints;
-            }
+            peer.track_hints = track_hints;
             answer_sdp = peer.accept_offer(offer_sdp)?;
             tracing::info!(%room_name, %user_id, "vox-sfu accepted peer SDP offer");
             let mut drained = peer.drain(now)?;
@@ -754,12 +752,16 @@ impl SfuRoomManager {
 
             for closed_uid in closed_peers {
                 room.peers.remove(&closed_uid);
-                for peer in room.peers.values_mut() {
-                    peer.subscriptions
-                        .retain(|(owner, _), _| *owner != closed_uid);
-                    peer.egress_sources
-                        .retain(|_, (owner, _)| *owner != closed_uid);
-                }
+                room.retire_publisher(closed_uid);
+            }
+            if room
+                .peers
+                .values()
+                .any(|peer| !peer.retired_mids.is_empty() && peer.pending_offer.is_none())
+                && let Err(err) =
+                    Self::reconcile_room_subscriptions(room_name, room, now, &mut actions)
+            {
+                tracing::warn!(%err,"could not retire departed SFU tracks");
             }
 
             let mut next_speakers: Vec<Uuid> = room
@@ -833,8 +835,8 @@ impl SfuRoomManager {
                             mid: *mid,
                             media_kind: *kind,
                             track_kind,
-                            stream_id: format!("vox-{user_id}"),
-                            track_id: format!("vox-{user_id}-{mid}"),
+                            stream_id: format!("vox-{user_id}-{mid}"),
+                            track_id: Uuid::now_v7().to_string(),
                         },
                     );
                 }
@@ -874,7 +876,13 @@ impl SfuRoomManager {
                 })
                 .cloned()
                 .collect();
-            if missing.is_empty() {
+            let removed: Vec<_> = sub
+                .subscriptions
+                .iter()
+                .filter(|(key, _)| !all_published.iter().any(|t| (t.owner_id, t.mid) == **key))
+                .map(|(key, mid)| (*key, *mid))
+                .collect();
+            if missing.is_empty() && removed.is_empty() && sub.retired_mids.is_empty() {
                 continue;
             }
             if sub.pending_offer.is_some() {
@@ -883,8 +891,22 @@ impl SfuRoomManager {
             }
 
             let mut changes = sub.rtc.sdp_api();
+            for mid in &sub.retired_mids {
+                changes.stop_media(*mid);
+            }
+            for (_, mid) in &removed {
+                changes.stop_media(*mid);
+            }
             let mut added_pairs = Vec::new();
+            let mut track_hints = Vec::new();
             for t in missing {
+                track_hints.push(SfuTrackHint {
+                    stream_id: t.stream_id.clone(),
+                    track_id: t.track_id.clone(),
+                    user_id: t.owner_id,
+                    display_name: t.display_name.clone(),
+                    kind: t.track_kind,
+                });
                 let out_mid = changes.add_media(
                     t.media_kind,
                     Direction::SendOnly,
@@ -897,6 +919,11 @@ impl SfuRoomManager {
             if let Some((offer, pending)) = changes.apply() {
                 sub.pending_offer = Some(pending);
                 sub.needs_renegotiate = false;
+                sub.retired_mids.clear();
+                for (key, mid) in removed {
+                    sub.subscriptions.remove(&key);
+                    sub.egress_sources.remove(&mid);
+                }
                 for (src_key, out_mid) in added_pairs {
                     sub.subscriptions.insert(src_key, out_mid);
                     sub.egress_sources.insert(out_mid, src_key);
@@ -908,7 +935,7 @@ impl SfuRoomManager {
                     signal: SfuSignalMessage::Offer {
                         room_name: room_name.to_string(),
                         sdp: offer.to_sdp_string(),
-                        track_hints: Vec::new(),
+                        track_hints,
                     },
                 });
             }
@@ -936,7 +963,7 @@ impl SfuRoomManager {
                 continue;
             };
 
-            if pub_track.media_kind == MediaKind::Audio {
+            if pub_track.track_kind == SfuTrackKind::Microphone {
                 if source_muted {
                     continue;
                 }
@@ -1377,6 +1404,95 @@ mod tests {
         )
         .await;
         assert!(recv_media.is_empty(), "muted peer audio must not forward");
+    }
+
+    #[tokio::test]
+    async fn subscriber_gets_screen_audio_and_video_with_server_owned_ids() {
+        let sfu = SfuRoomManager::new(VoxSfuConfig::default());
+        let room = "voice_share";
+        let publisher = Uuid::now_v7();
+        let subscriber = Uuid::now_v7();
+        for uid in [publisher, subscriber] {
+            sfu.join_peer(
+                room,
+                uid,
+                "Verified",
+                PeerCapabilities::default(),
+                Some("127.0.0.1:7884".parse().unwrap()),
+            )
+            .await
+            .unwrap();
+        }
+        let mut rtc = Rtc::new(Instant::now());
+        rtc.add_local_candidate(
+            Candidate::host("127.0.0.1:42100".parse().unwrap(), Protocol::Udp).unwrap(),
+        );
+        let mut changes = rtc.sdp_api();
+        let mut added = Vec::new();
+        let mut hints = Vec::new();
+        for (id, media, kind) in [
+            ("mic", MediaKind::Audio, SfuTrackKind::Microphone),
+            ("video", MediaKind::Video, SfuTrackKind::ScreenVideo),
+            ("sound", MediaKind::Audio, SfuTrackKind::ScreenAudio),
+        ] {
+            let mid = changes.add_media(
+                media,
+                Direction::SendOnly,
+                Some("stream".into()),
+                Some(id.into()),
+                None,
+            );
+            added.push((mid, media, Direction::RecvOnly));
+            hints.push(SfuTrackHint {
+                stream_id: "stream".into(),
+                track_id: id.into(),
+                user_id: subscriber,
+                display_name: "ignored".into(),
+                kind,
+            });
+        }
+        hints.reverse();
+        let (offer, _) = changes.apply().unwrap();
+        let mut rooms = sfu.rooms.write().await;
+        let state = rooms.get_mut(room).unwrap();
+        let peer = state.peers.get_mut(&publisher).unwrap();
+        peer.accept_offer(&offer.to_sdp_string()).unwrap();
+        peer.track_hints = hints;
+        SfuRoomManager::apply_media_changes(peer, publisher, &added, &[]);
+        let mut actions = Vec::new();
+        SfuRoomManager::reconcile_room_subscriptions(room, state, Instant::now(), &mut actions)
+            .unwrap();
+        let (sdp, hints) = actions
+            .iter()
+            .find_map(|action| match action {
+                SfuEngineAction::SendSignal {
+                    to_user,
+                    signal:
+                        SfuSignalMessage::Offer {
+                            sdp, track_hints, ..
+                        },
+                } if *to_user == subscriber => Some((sdp, track_hints)),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(hints.len(), 3);
+        for kind in [
+            SfuTrackKind::Microphone,
+            SfuTrackKind::ScreenAudio,
+            SfuTrackKind::ScreenVideo,
+        ] {
+            let hint = hints.iter().find(|h| h.kind == kind).unwrap();
+            assert_eq!(hint.user_id, publisher);
+            assert_eq!(hint.display_name, "Verified");
+            assert!(sdp.contains(&format!("msid:{} {}", hint.stream_id, hint.track_id)));
+        }
+        drop(rooms);
+        sfu.leave_peer(room, publisher).await.unwrap();
+        let rooms = sfu.rooms.read().await;
+        let peer = &rooms[room].peers[&subscriber];
+        assert!(peer.subscriptions.is_empty());
+        assert!(peer.egress_sources.is_empty());
+        assert_eq!(peer.retired_mids.len(), 3);
     }
 
     #[tokio::test]

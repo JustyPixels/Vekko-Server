@@ -2,6 +2,8 @@
 
 ## Experimental reliability patch · 2026-12-18
 
+Check microphone mute, shared audio continuity and screen track removal with two clients on the embedded SFU.
+
 [0.4.5-experimental.1](experimental-reliability.md) pairs the str0m desktop and server. Account isolation, full retries, access checks, attachment transactions, PTT gating, replay recovery and the self-host package are implemented. Hardware and clean deployment acceptance remain open. Earlier release tables are historical.
 
 
