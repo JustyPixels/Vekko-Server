@@ -170,7 +170,7 @@ pub struct SfuConfig {
 impl Default for SfuConfig {
     fn default() -> Self {
         Self {
-            backend: vox_protocol::SfuBackendKind::Livekit,
+            backend: vox_protocol::SfuBackendKind::VoxStr0m,
             udp_port: 7884,
             public_ip: None,
         }
@@ -451,10 +451,10 @@ impl ServerConfig {
             },
             sfu: SfuConfig {
                 backend: match std::env::var("VOX_SFU_BACKEND") {
-                    Ok(raw) if raw.trim().eq_ignore_ascii_case("vox_str0m") => {
-                        vox_protocol::SfuBackendKind::VoxStr0m
+                    Ok(raw) if raw.trim().eq_ignore_ascii_case("livekit") => {
+                        vox_protocol::SfuBackendKind::Livekit
                     }
-                    _ => vox_protocol::SfuBackendKind::Livekit,
+                    _ => vox_protocol::SfuBackendKind::VoxStr0m,
                 },
                 udp_port: u16::try_from(parse_bounded_u64(
                     "VOX_SFU_UDP_PORT",

@@ -55,6 +55,7 @@ struct MessageRow {
     reply_to_id: Option<Uuid>,
     client_nonce: Option<Uuid>,
     content: String,
+    embeds_allowed: bool,
     pinned_at: Option<time::OffsetDateTime>,
     pinned_by: Option<Uuid>,
     thread_root_id: Option<Uuid>,
@@ -146,7 +147,8 @@ pub(crate) async fn authorize_channel(
             let dm_perms = Permissions::SEND_MESSAGES
                 .union(Permissions::EDIT_OWN_MESSAGES)
                 .union(Permissions::DELETE_MESSAGES)
-                .union(Permissions::ATTACH_FILES);
+                .union(Permissions::ATTACH_FILES)
+                .union(Permissions::EMBED_LINKS);
             Ok((None, dm_perms))
         }
     }
@@ -337,6 +339,7 @@ async fn hydrate_messages(
             reply_preview: r.reply_to_id.and_then(|id| replies_by_id.get(&id).cloned()),
             client_nonce: r.client_nonce,
             content: r.content,
+            embeds_allowed: r.embeds_allowed,
             mentions_everyone,
             mentioned_user_ids,
             reactions,
@@ -368,7 +371,7 @@ async fn load_single_message(
         "SELECT
             m.id, m.channel_id, m.author_id,
             u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
-            m.reply_to_id, m.client_nonce, m.content,
+            m.reply_to_id, m.client_nonce, m.content, m.embeds_allowed,
             m.pinned_at, m.pinned_by, m.thread_root_id,
             m.edited_at, m.deleted_at, m.created_at
          FROM messages m
@@ -395,7 +398,14 @@ pub async fn list_messages(
         .as_ref()
         .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database is not configured")))?;
 
-    let (community_id, _) = authorize_channel(pool, channel_id, user.user_id, None, false).await?;
+    let (community_id, _) = authorize_channel(
+        pool,
+        channel_id,
+        user.user_id,
+        Some(Permissions::READ_MESSAGE_HISTORY),
+        false,
+    )
+    .await?;
 
     let limit = query.limit.unwrap_or(50).clamp(1, 100);
     let fetch_limit = limit + 1;
@@ -405,7 +415,7 @@ pub async fn list_messages(
             "SELECT
                 m.id, m.channel_id, m.author_id,
                 u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
-                m.reply_to_id, m.client_nonce, m.content,
+                m.reply_to_id, m.client_nonce, m.content, m.embeds_allowed,
                 m.pinned_at, m.pinned_by, m.thread_root_id,
                 m.edited_at, m.deleted_at, m.created_at
              FROM messages m
@@ -425,7 +435,7 @@ pub async fn list_messages(
             "SELECT
                 m.id, m.channel_id, m.author_id,
                 u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
-                m.reply_to_id, m.client_nonce, m.content,
+                m.reply_to_id, m.client_nonce, m.content, m.embeds_allowed,
                 m.pinned_at, m.pinned_by, m.thread_root_id,
                 m.edited_at, m.deleted_at, m.created_at
              FROM messages m
@@ -445,7 +455,7 @@ pub async fn list_messages(
             "SELECT
                 m.id, m.channel_id, m.author_id,
                 u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
-                m.reply_to_id, m.client_nonce, m.content,
+                m.reply_to_id, m.client_nonce, m.content, m.embeds_allowed,
                 m.pinned_at, m.pinned_by, m.thread_root_id,
                 m.edited_at, m.deleted_at, m.created_at
              FROM messages m
@@ -501,6 +511,27 @@ pub async fn create_message(
         true,
     )
     .await?;
+
+    let header_nonce = headers
+        .get("idempotency-key")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| Uuid::parse_str(s.trim()).ok());
+    let client_nonce = header_nonce.or(payload.client_nonce);
+
+    if let Some(nonce) = client_nonce
+        && let Some(existing_id) = sqlx::query_scalar::<_, Uuid>(
+            "SELECT id FROM messages
+             WHERE channel_id = $1 AND author_id = $2 AND client_nonce = $3",
+        )
+        .bind(channel_id)
+        .bind(user.user_id)
+        .bind(nonce)
+        .fetch_optional(pool)
+        .await?
+    {
+        let dto = load_single_message(pool, existing_id, user.user_id, community_id).await?;
+        return Ok((StatusCode::OK, Json(dto)));
+    }
 
     if let Some(cid) = community_id {
         if !perms.contains(Permissions::ADMINISTRATOR) {
@@ -580,27 +611,6 @@ pub async fn create_message(
             .map_err(|e| AppError::Validation(e.to_string()))?
     };
 
-    let header_nonce = headers
-        .get("idempotency-key")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|s| Uuid::parse_str(s.trim()).ok());
-    let client_nonce = header_nonce.or(payload.client_nonce);
-
-    if let Some(nonce) = client_nonce
-        && let Some(existing_id) = sqlx::query_scalar::<_, Uuid>(
-            "SELECT id FROM messages
-             WHERE channel_id = $1 AND author_id = $2 AND client_nonce = $3",
-        )
-        .bind(channel_id)
-        .bind(user.user_id)
-        .bind(nonce)
-        .fetch_optional(pool)
-        .await?
-    {
-        let dto = load_single_message(pool, existing_id, user.user_id, community_id).await?;
-        return Ok((StatusCode::OK, Json(dto)));
-    }
-
     if let Some(reply_to_id) = payload.reply_to_id {
         let valid_reply: bool = sqlx::query_scalar(
             "SELECT EXISTS(
@@ -615,24 +625,6 @@ pub async fn create_message(
         if !valid_reply {
             return Err(AppError::Validation(String::from(
                 "Reply target message does not exist in this channel.",
-            )));
-        }
-    }
-
-    if !unique_attachment_ids.is_empty() {
-        let valid_count: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM attachments
-             WHERE id = ANY($1) AND uploader_id = $2 AND channel_id = $3 AND message_id IS NULL",
-        )
-        .bind(&unique_attachment_ids)
-        .bind(user.user_id)
-        .bind(channel_id)
-        .fetch_one(pool)
-        .await?;
-
-        if valid_count != unique_attachment_ids.len() as i64 {
-            return Err(AppError::BadRequest(String::from(
-                "One or more attachment_ids are invalid, already attached, or belong to another user/channel.",
             )));
         }
     }
@@ -656,9 +648,10 @@ pub async fn create_message(
     }
 
     let message_id = new_id();
+    let mut tx = pool.begin().await?;
     let insert_result = sqlx::query(
-        "INSERT INTO messages (id, channel_id, author_id, reply_to_id, client_nonce, content, thread_root_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+        "INSERT INTO messages (id, channel_id, author_id, reply_to_id, client_nonce, content, thread_root_id, embeds_allowed)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
     )
     .bind(message_id)
     .bind(channel_id)
@@ -667,10 +660,12 @@ pub async fn create_message(
     .bind(client_nonce)
     .bind(&content)
     .bind(payload.thread_root_id)
-    .execute(pool)
+    .bind(perms.contains(Permissions::EMBED_LINKS))
+    .execute(&mut *tx)
     .await;
 
     if let Err(err) = insert_result {
+        tx.rollback().await?;
         if let Some(nonce) = client_nonce
             && let Some(existing_id) = sqlx::query_scalar::<_, Uuid>(
                 "SELECT id FROM messages
@@ -689,7 +684,7 @@ pub async fn create_message(
     }
 
     if !unique_attachment_ids.is_empty() {
-        sqlx::query(
+        let assigned = sqlx::query(
             "UPDATE attachments
              SET message_id = $1
              WHERE id = ANY($2) AND uploader_id = $3 AND channel_id = $4 AND message_id IS NULL",
@@ -698,9 +693,16 @@ pub async fn create_message(
         .bind(&unique_attachment_ids)
         .bind(user.user_id)
         .bind(channel_id)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
+        if assigned.rows_affected() != unique_attachment_ids.len() as u64 {
+            tx.rollback().await?;
+            return Err(AppError::BadRequest(
+                "Attachment no longer available.".into(),
+            ));
+        }
     }
+    tx.commit().await?;
 
     let mut dto = load_single_message(pool, message_id, user.user_id, community_id).await?;
     if community_id.is_some() && !perms.contains(Permissions::MENTION_EVERYONE) {
@@ -794,11 +796,14 @@ pub async fn edit_message(
         )));
     }
 
-    sqlx::query("UPDATE messages SET content = $1, edited_at = now() WHERE id = $2")
-        .bind(&content)
-        .bind(message_id)
-        .execute(pool)
-        .await?;
+    sqlx::query(
+        "UPDATE messages SET content = $1, edited_at = now(), embeds_allowed = $3 WHERE id = $2",
+    )
+    .bind(&content)
+    .bind(message_id)
+    .bind(perms.contains(Permissions::EMBED_LINKS))
+    .execute(pool)
+    .await?;
 
     let mut dto = load_single_message(pool, message_id, user.user_id, community_id).await?;
     if community_id.is_some() && !perms.contains(Permissions::MENTION_EVERYONE) {
@@ -889,7 +894,7 @@ pub async fn add_reaction(
         pool,
         channel_id,
         user.user_id,
-        Some(Permissions::SEND_MESSAGES),
+        Some(Permissions::ADD_REACTIONS),
         true,
     )
     .await?;
@@ -1038,7 +1043,14 @@ pub async fn mark_read(
         .as_ref()
         .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database is not configured")))?;
 
-    authorize_channel(pool, channel_id, user.user_id, None, false).await?;
+    authorize_channel(
+        pool,
+        channel_id,
+        user.user_id,
+        Some(Permissions::READ_MESSAGE_HISTORY),
+        false,
+    )
+    .await?;
 
     sqlx::query(
         "INSERT INTO read_states (user_id, channel_id, last_read_msg_id, mention_count)
@@ -1122,9 +1134,15 @@ pub async fn list_read_states(
 
     let mut result = Vec::new();
     for channel_id in channel_ids {
-        if authorize_channel(pool, channel_id, user.user_id, None, false)
-            .await
-            .is_err()
+        if authorize_channel(
+            pool,
+            channel_id,
+            user.user_id,
+            Some(Permissions::READ_MESSAGE_HISTORY),
+            false,
+        )
+        .await
+        .is_err()
         {
             continue;
         }
@@ -1169,13 +1187,20 @@ pub async fn list_pinned_messages(
         .as_ref()
         .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database is not configured")))?;
 
-    let (community_id, _) = authorize_channel(pool, channel_id, user.user_id, None, false).await?;
+    let (community_id, _) = authorize_channel(
+        pool,
+        channel_id,
+        user.user_id,
+        Some(Permissions::READ_MESSAGE_HISTORY),
+        false,
+    )
+    .await?;
 
     let rows = sqlx::query_as::<_, MessageRow>(
         "SELECT
             m.id, m.channel_id, m.author_id,
             u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
-            m.reply_to_id, m.client_nonce, m.content,
+            m.reply_to_id, m.client_nonce, m.content, m.embeds_allowed,
             m.pinned_at, m.pinned_by, m.thread_root_id,
             m.edited_at, m.deleted_at, m.created_at
          FROM messages m
@@ -1319,7 +1344,14 @@ pub async fn get_thread(
         .as_ref()
         .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database is not configured")))?;
 
-    let (community_id, _) = authorize_channel(pool, channel_id, user.user_id, None, false).await?;
+    let (community_id, _) = authorize_channel(
+        pool,
+        channel_id,
+        user.user_id,
+        Some(Permissions::READ_MESSAGE_HISTORY),
+        false,
+    )
+    .await?;
 
     let root = load_single_message(pool, message_id, user.user_id, community_id).await?;
     if root.channel_id != channel_id || root.deleted_at.is_some() || root.thread_root_id.is_some() {
@@ -1334,7 +1366,7 @@ pub async fn get_thread(
             "SELECT
                 m.id, m.channel_id, m.author_id,
                 u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
-                m.reply_to_id, m.client_nonce, m.content,
+                m.reply_to_id, m.client_nonce, m.content, m.embeds_allowed,
                 m.pinned_at, m.pinned_by, m.thread_root_id,
                 m.edited_at, m.deleted_at, m.created_at
              FROM messages m
@@ -1356,7 +1388,7 @@ pub async fn get_thread(
             "SELECT
                 m.id, m.channel_id, m.author_id,
                 u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
-                m.reply_to_id, m.client_nonce, m.content,
+                m.reply_to_id, m.client_nonce, m.content, m.embeds_allowed,
                 m.pinned_at, m.pinned_by, m.thread_root_id,
                 m.edited_at, m.deleted_at, m.created_at
              FROM messages m
@@ -1407,7 +1439,14 @@ pub async fn search_channel_messages(
         .as_ref()
         .ok_or_else(|| AppError::ServiceUnavailable(String::from("Database is not configured")))?;
 
-    let (community_id, _) = authorize_channel(pool, channel_id, user.user_id, None, false).await?;
+    let (community_id, _) = authorize_channel(
+        pool,
+        channel_id,
+        user.user_id,
+        Some(Permissions::READ_MESSAGE_HISTORY),
+        false,
+    )
+    .await?;
     let term = validate_search_term(&query.q)?;
     let ilike_pat = format!("%{}%", term.replace('%', "\\%").replace('_', "\\_"));
     let limit = query.limit.unwrap_or(25).clamp(1, 50);
@@ -1416,7 +1455,7 @@ pub async fn search_channel_messages(
         "SELECT
             m.id, m.channel_id, m.author_id,
             u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
-            m.reply_to_id, m.client_nonce, m.content,
+            m.reply_to_id, m.client_nonce, m.content, m.embeds_allowed,
             m.pinned_at, m.pinned_by, m.thread_root_id,
             m.edited_at, m.deleted_at, m.created_at
          FROM messages m
@@ -1469,10 +1508,15 @@ pub async fn search_community_messages(
     let limit = query.limit.unwrap_or(25).clamp(1, 50);
 
     let channel_ids: Vec<Uuid> = if let Some(cid) = query.channel_id {
-        if authorize_channel(pool, cid, user.user_id, None, false)
-            .await?
-            .0
-            != Some(community_id)
+        if authorize_channel(
+            pool,
+            cid,
+            user.user_id,
+            Some(Permissions::READ_MESSAGE_HISTORY),
+            false,
+        )
+        .await?
+        .0 != Some(community_id)
         {
             return Err(AppError::Forbidden(String::from(
                 "Channel does not belong to this community.",
@@ -1487,9 +1531,15 @@ pub async fn search_community_messages(
                 .await?;
         let mut allowed = Vec::new();
         for cid in all_ids {
-            if authorize_channel(pool, cid, user.user_id, None, false)
-                .await
-                .is_ok()
+            if authorize_channel(
+                pool,
+                cid,
+                user.user_id,
+                Some(Permissions::READ_MESSAGE_HISTORY),
+                false,
+            )
+            .await
+            .is_ok()
             {
                 allowed.push(cid);
             }
@@ -1508,7 +1558,7 @@ pub async fn search_community_messages(
         "SELECT
             m.id, m.channel_id, m.author_id,
             u.username AS author_username, u.tag AS author_tag, u.display_name AS author_display_name, u.avatar_key AS author_avatar_key,
-            m.reply_to_id, m.client_nonce, m.content,
+            m.reply_to_id, m.client_nonce, m.content, m.embeds_allowed,
             m.pinned_at, m.pinned_by, m.thread_root_id,
             m.edited_at, m.deleted_at, m.created_at
          FROM messages m

@@ -1,5 +1,7 @@
 # System Architecture
 
+> Experimental branch override · See [ADR-007](decisions/ADR-007-experimental-str0m.md) and the [current behavior](../development/experimental-reliability.md). The sections below describe the earlier architecture.
+
 > **Document Status:** Proposed / Target Architecture (Phase 0 — Not Yet Implemented).
 
 ---

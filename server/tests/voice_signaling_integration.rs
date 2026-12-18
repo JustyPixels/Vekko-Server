@@ -391,7 +391,7 @@ async fn p2p_call_signaling_and_four_party_upgrade_enforcement() {
         }
     }
 
-    // 4th participant (Dave) tries to accept -> receives CallUpgradeRequired
+    // 4th participant (Dave) accepts and receives the embedded SFU room
     let acc_d = serde_json::to_string(&GatewayClientFrame::CallAccept {
         d: CallIdData { call_id },
     })
@@ -400,19 +400,29 @@ async fn p2p_call_signaling_and_four_party_upgrade_enforcement() {
         .await
         .expect("send acc d");
 
-    while let Some(Ok(WsMessage::Text(text))) = ws_d.next().await {
-        if let Ok(GatewayServerFrame::Dispatch {
-            event:
-                GatewayServerEvent::CallUpgradeRequired {
-                    participant_count, ..
-                },
-            ..
-        }) = serde_json::from_str(&text)
-        {
-            assert_eq!(participant_count, 4);
-            break;
+    tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        while let Some(Ok(WsMessage::Text(text))) = ws_d.next().await {
+            if let Ok(GatewayServerFrame::Dispatch {
+                event:
+                    GatewayServerEvent::CallUpgradeToSfu {
+                        call,
+                        sfu_backend,
+                        room_name,
+                        ..
+                    },
+                ..
+            }) = serde_json::from_str(&text)
+            {
+                assert_eq!(sfu_backend, vox_protocol::SfuBackendKind::VoxStr0m);
+                assert_eq!(call.participants.len(), 4);
+                assert!(!room_name.is_empty());
+                return;
+            }
         }
-    }
+        panic!("gateway closed before upgrade");
+    })
+    .await
+    .expect("str0m upgrade timed out");
 
     server_handle.abort();
 }

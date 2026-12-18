@@ -1,5 +1,9 @@
 # Vox SFU (`str0m`) — Experimental Reconstruction Roadmap
 
+## Experimental reliability patch · 2026-12-18
+
+[0.4.5-experimental.1](experimental-reliability.md) pairs the str0m desktop and server. Account isolation, full retries, access checks, attachment transactions, PTT gating, replay recovery and the self-host package are implemented. Hardware and clean deployment acceptance remain open. Earlier release tables are historical.
+
 > **Branch:** `experimental` (`JustyPixels/Vox` & `JustyPixels/Vox-Server`)
 > **Workspace:** Isolated from `main` — `LiveKit` remains the default production SFU on `main` until SFU Phase 6 passes.
 > **Core Engine:** [`str0m`](https://crates.io/crates/str0m) (`default-features = false, features = ["rust-crypto"]`, sans-I/O pure-Rust WebRTC).

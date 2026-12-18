@@ -200,7 +200,14 @@ pub async fn download_attachment(
     .ok_or(AppError::NotFound)?;
 
     if let Some(ch_id) = row.channel_id {
-        let _ = authorize_channel(pool, ch_id, user.user_id, None, false).await?;
+        let _ = authorize_channel(
+            pool,
+            ch_id,
+            user.user_id,
+            Some(Permissions::READ_MESSAGE_HISTORY),
+            false,
+        )
+        .await?;
     } else if row.uploader_id != user.user_id {
         return Err(AppError::Forbidden(String::from(
             "You do not have permission to access this attachment.",

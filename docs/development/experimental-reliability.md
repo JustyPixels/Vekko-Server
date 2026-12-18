@@ -1,0 +1,56 @@
+# Experimental Vox reliability review · 0.4.5-experimental.1
+
+This is an unpublished test build for the paired experimental branches. Use both repositories at the same version. The earlier stable workspace and its standalone server copy are separate checkouts.
+
+The desktop uses a separate experimental application ID, OS keyring service and startup entry. Sign in again and set up your devices in this profile. Your existing stable profile remains in place.
+
+## Findings and decisions
+
+The experimental desktop already used browser WebRTC for small calls. Its server already had six migrations and an embedded str0m room engine. The experimental Compose stack already exposed UDP 7884. We found several differences from the earlier stable audit.
+
+- The server could advertise group voice as unavailable while running str0m. Server metadata now recognizes the embedded backend and reports the package version.
+- The desktop still shipped two SFU clients and cleared pending camera and screen tracks during the handoff. The experimental client now uses vox_str0m exclusively for group calls and carries the tracks across the handoff. A legacy LiveKit-only server needs an upgrade. The server retains an explicit legacy adapter for older clients. The livekit_url field remains in the wire format for compatibility.
+- Small calls still use direct WebRTC. STUN and TURN help clients establish connectivity. The embedded SFU uses server-managed rooms, gateway signaling and UDP media. Previously documented native RNNoise processing has not been verified on this browser audio path.
+- The release script still expected a monorepo. It now reads the sibling server checkout and verifies versions and the messaging contract before packaging. Experimental clients ignore stable release upgrades.
+
+## Reliability behavior
+
+1. Microphone transmission starts disabled until device settings load. PTT requires an active press, permission to publish and no mute or deafen. A newer press invalidates delayed releases. Voice device preferences persist locally.
+2. SQLite scopes the outbox, notifications and message snapshots by server URL and user ID. Older unscoped rows remain in the old tables. Never replay or assign them to the next login. The app has no recovery UI for those drafts. Local data is not encrypted by this change.
+3. The queue stores the original create request including the nonce, attachment IDs, reply and thread root. A retry looks it up using the current session and nonce. Transport failures can retry on connection. Rejected sends require manual retry. Attachment IDs require an earlier successful upload.
+4. Only a connection failure or timeout while requesting the latest page permits offline fallback. Cached pages are labeled and do not mark messages read. Rejections invalidate that channel. Deletes evict records. A successful latest-page fetch replaces the snapshot. Offline clients cannot learn about revocation until reconnecting.
+5. Community history, pins, threads, search and attachment downloads require Read Message History. Add Reactions is separate from Send Messages. Embed Links controls automatic previews for new and edited messages. Existing rows default to no preview. These controls do not provide private channel visibility.
+6. A transaction inserts the message and claims its attachments. Any mismatch rolls back the whole write. Duplicate nonces are recognized before checking slowmode.
+7. A full delivery queue retires its socket. Clients request replay from the last contiguous event and ignore duplicates. When replay is unavailable, the desktop refreshes read state, DMs, the active timeline, pins and open thread. Replay is in memory and bounded.
+
+## Installation and verification
+
+Back up PostgreSQL and attachments before upgrading. Apply the bundled migrations, including 20261218000007_message_embeds.sql. Check the public IPv4 address and UDP 7884 reachability. For the isolated stack, work in infrastructure/docker, copy .env.experimental.example to .env.experimental, replace placeholder credentials and generate independent signing and pepper secrets as directed in that file.
+
+    docker compose --env-file .env.experimental -f docker-compose.experimental.yml config --quiet
+    docker compose --env-file .env.experimental -f docker-compose.experimental.yml up -d --build
+
+Use the paired server with the experimental desktop. The isolated stack publishes HTTPS on 8444. Select a trusted hostname and certificate for the test clients. Configure SMTP or a test mailbox separately if registration requires email. The isolated stack does not include Coturn. Test TURN separately on restrictive networks.
+
+From the desktop checkout, run PowerShell 7 with sibling directories Vox and Vox-Server.
+
+    ./scripts/build-release.ps1 -SelfHostOnly
+    pnpm format:check
+    pnpm lint
+    pnpm typecheck
+    pnpm test
+    pnpm build:desktop:ui
+
+In each checkout run cargo fmt --check, cargo clippy --workspace --all-targets -- -D warnings, cargo test --workspace and cargo build --workspace. Set TEST_DATABASE_URL to a disposable PostgreSQL 17 database for the server suite. Without it, database integration tests return early.
+
+## Release gate
+
+Before promoting to main, verify on separate Windows clients with real microphones and two networks.
+
+- Restart in PTT mode, join without pressing, tap again within the release delay, mute and deafen. Verify received audio on another client.
+- Upgrade a call from three to four users with camera and shared screen active. Check audio, video, speaker indicators and reconnection after packet loss.
+- Queue a thread reply with an attachment, switch accounts on the same machine and reconnect. Only the original account should be able to deliver the intact reply once.
+- Revoke history permission and reconnect. Check the timeline, search, pins, thread and offline fallback.
+- Install the generated archive on a clean Docker host. Verify migration, registration, messaging, a call and restoration from backup.
+
+The single-process SFU, in-memory replay, per-recipient database lookups and lack of a full hardware soak test remain constraints. The release gate stays open.

@@ -43,6 +43,8 @@ pub struct MessageDto {
     pub reply_preview: Option<MessageReplyPreview>,
     pub client_nonce: Option<Uuid>,
     pub content: String,
+    #[serde(default)]
+    pub embeds_allowed: bool,
     pub mentions_everyone: bool,
     pub mentioned_user_ids: Vec<Uuid>,
     pub reactions: Vec<MessageReactionDto>,

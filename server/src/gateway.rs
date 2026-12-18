@@ -310,8 +310,6 @@ impl GatewayHub {
             return;
         }
 
-        let mut deliveries: Vec<(mpsc::Sender<GatewayServerFrame>, GatewayServerFrame)> =
-            Vec::new();
         {
             let mut users = self.users.lock().await;
             for user_id in unique {
@@ -330,14 +328,14 @@ impl GatewayHub {
                     seq,
                     event: event.clone(),
                 };
-                for tx in state.connections.values() {
-                    deliveries.push((tx.clone(), frame.clone()));
-                }
+                // Preserve sequence order. A slow socket must reconnect and resume.
+                state
+                    .connections
+                    .retain(|_, tx| tx.try_send(frame.clone()).is_ok());
+                state
+                    .connection_order
+                    .retain(|id| state.connections.contains_key(id));
             }
-        }
-
-        for (tx, frame) in deliveries {
-            let _ = tx.try_send(frame);
         }
     }
 
@@ -447,20 +445,20 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
 
     let (direct_tx, mut direct_rx) = mpsc::channel::<GatewayServerFrame>(MAX_REPLAY_BUFFER + 16);
 
-    let writer_task = tokio::spawn(async move {
+    let mut writer_task = tokio::spawn(async move {
         loop {
             tokio::select! {
                 maybe_frame = rx.recv() => {
                     let Some(frame) = maybe_frame else { break; };
                     let Ok(payload) = serde_json::to_string(&frame) else { continue; };
-                    if ws_sender.send(WsMessage::Text(payload.into())).await.is_err() {
+                    if !matches!(tokio::time::timeout(Duration::from_secs(15), ws_sender.send(WsMessage::Text(payload.into()))).await, Ok(Ok(()))) {
                         break;
                     }
                 }
                 maybe_direct = direct_rx.recv() => {
                     let Some(frame) = maybe_direct else { break; };
                     let Ok(payload) = serde_json::to_string(&frame) else { continue; };
-                    if ws_sender.send(WsMessage::Text(payload.into())).await.is_err() {
+                    if !matches!(tokio::time::timeout(Duration::from_secs(15), ws_sender.send(WsMessage::Text(payload.into()))).await, Ok(Ok(()))) {
                         break;
                     }
                 }
@@ -469,7 +467,14 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
     });
 
     let read_timeout = Duration::from_secs(IDLE_READ_TIMEOUT_SECS);
-    while let Ok(Some(Ok(msg))) = tokio::time::timeout(read_timeout, ws_receiver.next()).await {
+    loop {
+        let read = tokio::select! {
+            _ = &mut writer_task => break,
+            result = tokio::time::timeout(read_timeout, ws_receiver.next()) => result,
+        };
+        let Ok(Some(Ok(msg))) = read else {
+            break;
+        };
         match msg {
             WsMessage::Text(text) => {
                 let Ok(frame) = serde_json::from_str::<GatewayClientFrame>(&text) else {
@@ -704,6 +709,31 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn slow_connection_closes_and_dropped_frame_is_replayable() {
+        let hub = GatewayHub::new();
+        let uid = Uuid::now_v7();
+        let (_, mut rx, _) = hub.register_connection(uid).await;
+        for _ in 0..=CONNECTION_CHANNEL_CAPACITY {
+            hub.publish_to_users(
+                &[uid],
+                GatewayServerEvent::PresenceUpdate {
+                    user_id: uid,
+                    status: "online".into(),
+                    custom_status: None,
+                },
+            )
+            .await;
+        }
+        assert!(rx.is_closed());
+        while rx.try_recv().is_ok() {}
+        let frames = hub
+            .replay_since(uid, CONNECTION_CHANNEL_CAPACITY as u64)
+            .await
+            .expect("resume");
+        assert_eq!(frames.len(), 1);
+    }
 
     #[tokio::test]
     async fn enforces_max_connections_per_user_evicting_oldest() {

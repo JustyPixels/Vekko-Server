@@ -1,6 +1,9 @@
 # Vox Milestones & Acceptance Criteria
 
-> **Document Status:** Phase 13 Complete — `v0.1.0` Released.
+## Experimental reliability patch · 2026-12-18
+
+[0.4.5-experimental.1](experimental-reliability.md) pairs the str0m desktop and server. Account isolation, full retries, access checks, attachment transactions, PTT gating, replay recovery and the self-host package are implemented. Hardware and clean deployment acceptance remain open. Earlier release tables are historical.
+
 
 ---
 

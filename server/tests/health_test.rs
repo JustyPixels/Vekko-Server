@@ -86,9 +86,9 @@ async fn server_info_returns_v1_metadata() {
         serde_json::from_slice(&bytes).expect("valid ServerInfoResponse");
     assert_eq!(payload.api_version, "v1");
     assert_eq!(payload.protocol_version, 1);
-    assert_eq!(payload.phase, "v0.1.0-release");
+    assert_eq!(payload.phase, format!("v{}", env!("CARGO_PKG_VERSION")));
     assert!(payload.registration_enabled);
-    assert!(!payload.sfu_enabled);
+    assert!(payload.sfu_enabled);
 }
 
 #[tokio::test]

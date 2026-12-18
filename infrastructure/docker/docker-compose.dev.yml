@@ -35,9 +35,9 @@ services:
       - "--static-auth-secret=${VOX_TURN_STATIC_SECRET:-dev-coturn-secret}"
 
   livekit:
+    profiles: ["livekit"]
     image: livekit/livekit-server:v1.8
     container_name: vox-dev-livekit
-    profiles: ["voice"]
     restart: unless-stopped
     ports:
       - "127.0.0.1:7880:7880"

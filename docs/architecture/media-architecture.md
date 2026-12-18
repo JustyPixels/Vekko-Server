@@ -1,5 +1,7 @@
 # Media Architecture — Voice, Video, Screen Sharing & Routing
 
+> Experimental branch override · See [ADR-007](decisions/ADR-007-experimental-str0m.md) and the [current behavior](../development/experimental-reliability.md). The sections below describe the earlier architecture.
+
 > **Document Status:** Phase 10 Implemented for 1:1 / 2–3 P2P Voice, Coturn STUN/TURN, `Hide IP` Relay-Only Mode, Native Rust Media Engine (`cpal`, DSP/VAD, Global PTT, `webrtc` P2P, Diagnostics), LiveKit SFU Community Voice Channels, `Prefer SFU` & 4+ / 3-party Screen-Share P2P→SFU Upgrade, Camera Preview/Toggle, Screen/Window Sharing with System Audio & Simulcast. See [platform-media-support.md](platform-media-support.md) for Windows/Linux/macOS support details.
 
 ---

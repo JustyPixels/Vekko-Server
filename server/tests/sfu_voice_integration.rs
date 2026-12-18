@@ -49,6 +49,10 @@ async fn setup_app() -> Option<(Router, CapturingEmailSender)> {
             p2p_allowed: true,
             ..TurnConfig::default()
         },
+        sfu: vox_server::config::SfuConfig {
+            backend: vox_protocol::SfuBackendKind::Livekit,
+            ..Default::default()
+        },
         livekit: LiveKitConfig {
             url: Some(String::from("ws://127.0.0.1:7880")),
             api_key: Some(String::from("devkey")),

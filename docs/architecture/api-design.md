@@ -1,5 +1,7 @@
 # API & Gateway Design
 
+> Experimental branch override · See [ADR-007](decisions/ADR-007-experimental-str0m.md) and the [current behavior](../development/experimental-reliability.md). The sections below describe the earlier architecture.
+
 > **Document Status:** Phase 11 Implemented for System, Auth, Sessions, Users & Notification Preferences, Admin SMTP, Communities, Channels, Roles, Members, Invites, Messaging, DMs, Attachments (`POST /api/v1/attachments`, `GET /api/v1/attachments/{id}`), Friends, Blocking, Presence, Coturn ICE Credentials, P2P Call Signaling, LiveKit SFU Voice Channels, Camera & Screen Share.
 > **Base Path:** `/api/v1` (REST JSON) and `/ws/v1` (WebSocket Gateway).
 
