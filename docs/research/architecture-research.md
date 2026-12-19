@@ -31,7 +31,7 @@ Tauri v2 provides three primary IPC primitives:
 - **Background Tasks:** Long-lived async tasks (WebSocket gateway loop, heartbeat timer, offline message retry queue, token refresh scheduler) run on Tauri's embedded Tokio runtime (`tauri::async_runtime::spawn`). They emit state updates to the UI via Tauri events and shut down cleanly on `RunEvent::ExitRequested`.
 
 ### 1.4 Official Tauri v2 Plugins Evaluated
-| Plugin | Purpose in Vox | Notes |
+| Plugin | Purpose in Vekko Chat | Notes |
 | :--- | :--- | :--- |
 | `tauri-plugin-single-instance` | Prevent duplicate desktop instances; focus existing window on relaunch / deep link | Essential for desktop UX and future `vox://` invite links |
 | `tauri-plugin-notification` | Native OS desktop notifications | Requires OS permission check/request flow |
@@ -53,9 +53,9 @@ Tauri v2 provides three primary IPC primitives:
 ## 2. Communication Application Architecture (§6.2)
 
 ### 2.1 User Identity & Multi-Server Reality
-Because Vox is **self-hosted-first**, there is no global Vox identity authority:
-- Each Vox server instance maintains its own user namespace (`user_id` UUIDv7, unique `username` + `email` per server).
-- The desktop client stores a **Server Profile** per connected Vox server (server URL, server fingerprint/version, active user ID, OS-keyring refresh token reference).
+Because Vekko Chat is **self-hosted-first**, there is no global Vekko Chat identity authority:
+- Each Vekko Chat server instance maintains its own user namespace (`user_id` UUIDv7, unique `username` + `email` per server).
+- The desktop client stores a **Server Profile** per connected Vekko Chat server (server URL, server fingerprint/version, active user ID, OS-keyring refresh token reference).
 - Future federation/multi-server switching is supported cleanly by scoping local SQLite cache rows and keyring entries by `server_id`.
 
 ### 2.2 Messaging Persistence, Ordering & Synchronization
@@ -72,5 +72,5 @@ WebSockets are **ephemeral transport**, not a persistence or delivery guarantee.
 - **Friend Graph:** Explicit state machine (`pending_outgoing`, `pending_incoming`, `accepted`, `blocked`). Blocking is directional and enforced server-side (blocks DMs, friend requests, call invites, and presence visibility).
 
 ### 2.4 Presence & Notifications Without Central Servers
-- **Presence:** Ephemeral in-memory state on `vox-server` driven by active WebSocket connections (`online`, `idle`, `dnd`, `offline`, plus persisted `custom_status`). Fan-out is scoped only to mutual friends and active community members currently online — no central Vox presence service exists.
+- **Presence:** Ephemeral in-memory state on `vox-server` driven by active WebSocket connections (`online`, `idle`, `dnd`, `offline`, plus persisted `custom_status`). Fan-out is scoped only to mutual friends and active community members currently online — no central Vekko Chat presence service exists.
 - **Notifications:** Server emits notification events over WebSocket for mentions, DMs, friend requests, and call invites; desktop client respects local DND, per-community/per-channel mute settings, and OS notification privacy (optionally hiding message body previews).

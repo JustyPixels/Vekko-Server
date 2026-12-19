@@ -4,11 +4,11 @@ use axum::{
 };
 use serde_json::json;
 use tower::ServiceExt;
-use vox_protocol::{ReadinessResponse, Redacted};
-use vox_server::{
+use vekko_server::{
     ServerConfig, ServerState, db, repositories::server_config::ServerConfigRepository,
     routes::build_router,
 };
+use vox_protocol::{ReadinessResponse, Redacted};
 
 #[tokio::test]
 async fn postgres_migrations_readiness_and_config_repo() {

@@ -3,7 +3,7 @@ use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
 };
-use vox_server::{ServerState, config::ServerConfig, db, logging, routes::build_router};
+use vekko_server::{ServerState, config::ServerConfig, db, logging, routes::build_router};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -22,7 +22,7 @@ async fn main() -> anyhow::Result<()> {
         return run_healthcheck(port).await;
     }
 
-    let config = ServerConfig::from_env().context("failed to load vox-server configuration")?;
+    let config = ServerConfig::from_env().context("failed to load vekko-server configuration")?;
     logging::init_logging(&config);
 
     let pool = db::create_pool(&config)
@@ -59,14 +59,14 @@ async fn main() -> anyhow::Result<()> {
         .await
         .with_context(|| format!("failed to bind TCP listener on {bind_addr}"))?;
 
-    tracing::info!(%bind_addr, "vox-server listening");
+    tracing::info!(%bind_addr, "vekko-server listening");
 
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await
-        .context("vox-server exited with error")?;
+        .context("vekko-server exited with error")?;
 
-    tracing::info!("vox-server shut down cleanly");
+    tracing::info!("vekko-server shut down cleanly");
     Ok(())
 }
 

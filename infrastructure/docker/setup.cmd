@@ -1,7 +1,7 @@
 @echo off
 setlocal
 echo ==========================================================
-echo   Vox Self-Hosted Server - Windows Setup Launcher
+echo   Vekko Self-Hosted Server - Windows Setup Launcher
 echo ==========================================================
 
 where pwsh >nul 2>nul

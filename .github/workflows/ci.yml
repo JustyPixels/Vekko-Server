@@ -1,4 +1,4 @@
-name: Vox Server CI
+name: Vekko Server CI
 
 on:
   push:
@@ -16,4 +16,4 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test -p vox-protocol
-      - run: cargo test -p vox-server --test health_test
+      - run: cargo test -p vekko-server --test health_test

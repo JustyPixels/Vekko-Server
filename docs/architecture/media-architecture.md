@@ -6,7 +6,7 @@
 
 ## 1. Call-Level Hybrid Routing Model
 
-Based on Phase 0 research ([voice-media-research.md](../research/voice-media-research.md)), Vox routes **all tracks within a given call** through the same topology (P2P or SFU) rather than splitting voice onto SFU and video/screen onto P2P within the same session.
+Based on Phase 0 research ([voice-media-research.md](../research/voice-media-research.md)), Vekko Chat routes **all tracks within a given call** through the same topology (P2P or SFU) rather than splitting voice onto SFU and video/screen onto P2P within the same session.
 
 | Call Scenario | Default Routing | Voice | Camera | Screen Share | Fallback / Privacy |
 | :--- | :--- | :--- | :--- | :--- | :--- |

@@ -15,7 +15,7 @@ fn now_utc_rfc3339() -> String {
 pub async fn health_live() -> Json<HealthResponse> {
     Json(HealthResponse {
         status: String::from("ok"),
-        service: String::from("vox-server"),
+        service: String::from("vekko-server"),
         version: env!("CARGO_PKG_VERSION").to_string(),
         protocol_version: PROTOCOL_VERSION,
         timestamp_utc: now_utc_rfc3339(),
@@ -40,7 +40,7 @@ pub async fn health_ready(
         } else {
             String::from("degraded")
         },
-        service: String::from("vox-server"),
+        service: String::from("vekko-server"),
         version: env!("CARGO_PKG_VERSION").to_string(),
         protocol_version: PROTOCOL_VERSION,
         timestamp_utc: now_utc_rfc3339(),

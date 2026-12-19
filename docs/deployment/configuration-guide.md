@@ -1,4 +1,4 @@
-# Vox Server Configuration Guide (Phase 3 Foundation)
+# Vekko Server Configuration Guide (Phase 3 Foundation)
 
 > **Status:** Implemented for Phase 3 (`vox-server`, PostgreSQL 17, Docker Compose).
 
@@ -12,12 +12,12 @@ Secrets may be supplied directly via `<VAR>` or from a mounted secret file via `
 | :--- | :--- | :--- | :--- |
 | `DATABASE_URL` / `DATABASE_URL_FILE` | **Yes** (`serve`, `migrate`) | — | PostgreSQL 17 connection URI (`postgres://user:pass@host:5432/db`) |
 | `VOX_BIND_ADDR` | No | `127.0.0.1:8080` | Socket address to bind (`0.0.0.0:8080` inside Docker) |
-| `VOX_SERVER_NAME` | No | `Vox Self-Hosted Server` | Public server display name returned by `/api/v1/server/info` |
-| `VOX_PUBLIC_URL` | No | — | Canonical public HTTPS URL (e.g., `https://vox.example.com`) |
+| `VOX_SERVER_NAME` | No | `Vekko Chat Self-Hosted Server` | Public server display name returned by `/api/v1/server/info` |
+| `VOX_PUBLIC_URL` | No | — | Canonical public HTTPS URL (e.g., `https://vekko.example.com`) |
 | `VOX_DB_MAX_CONNECTIONS` | No | `16` | Maximum `sqlx` pool connections (`1`–`200`) |
 | `VOX_DB_CONNECT_TIMEOUT_SECS` | No | `5` | Pool acquire timeout in seconds (`1`–`60`) |
 | `VOX_AUTO_MIGRATE` | No | `true` | Automatically apply `sqlx` migrations on `serve` startup |
-| `VOX_LOG` | No | `vox_server=info,tower_http=info,sqlx::query=warn` | `tracing` filter directive |
+| `VOX_LOG` | No | `vekko_server=info,tower_http=info,sqlx::query=warn` | `tracing` filter directive |
 | `VOX_LOG_FORMAT` | No | `pretty` | Log output format (`pretty` or `json`) |
 | `VOX_CORS_ORIGINS` | No | *(empty)* | Comma-separated allowed CORS origins |
 
@@ -45,7 +45,7 @@ Secrets may be supplied directly via `<VAR>` or from a mounted secret file via `
 ```powershell
 docker compose -f infrastructure/docker/docker-compose.dev.yml up -d --wait postgres
 $env:DATABASE_URL="postgres://vox:vox_dev_password@127.0.0.1:5432/vox_dev"
-cargo run -p vox-server -- serve
+cargo run -p vekko-server -- serve
 ```
 
 ### Self-Hosted Production Stack

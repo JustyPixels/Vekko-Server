@@ -2,7 +2,7 @@
 
 > **Last Updated:** Phase 10 (Camera & Screen Sharing)
 
-Vox uses a hybrid media architecture:
+Vekko Chat uses a hybrid media architecture:
 - **Native Rust Media Engine** (`apps/desktop/src-tauri/src/media_engine.rs`) for P2P 1:1 / ≤3 voice calls (`cpal` + `webrtc-rs` + Opus + WebRTC ICE/DTLS/SRTP + Coturn TURN).
 - **LiveKit SFU WebRTC** (`livekit-client` inside Tauri WebView) for voice channels, 4+ participant calls, `Prefer SFU` privacy calls, camera video, and screen sharing with simulcast.
 

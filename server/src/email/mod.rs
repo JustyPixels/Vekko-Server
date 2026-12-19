@@ -49,8 +49,10 @@ impl EmailTransport {
     pub async fn test_connection(&self, recipient: &str) -> Result<String, AppError> {
         self.send(OutgoingEmail {
             to: recipient.to_string(),
-            subject: String::from("Vox Server SMTP Diagnostic Test"),
-            body: String::from("This is a diagnostic test email from your self-hosted Vox server."),
+            subject: String::from("Vekko Server SMTP Diagnostic Test"),
+            body: String::from(
+                "This is a diagnostic test email from your self-hosted Vekko server.",
+            ),
         })
         .await?;
 

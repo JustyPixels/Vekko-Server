@@ -6,11 +6,11 @@
 
 ## 1. High-Level Topology
 
-Vox uses a **self-hosted-first modular monolith** server paired with a **Tauri v2 desktop client**. Every community or user can deploy the entire stack independently via Docker Compose with zero reliance on Vox-operated cloud services.
+Vekko Chat uses a **self-hosted-first modular monolith** server paired with a **Tauri v2 desktop client**. Every community or user can deploy the entire stack independently via Docker Compose with zero reliance on Vekko Chat-operated cloud services.
 
 ```mermaid
 flowchart TD
-    subgraph Desktop["Vox Desktop Client (Tauri v2)"]
+    subgraph Desktop["Vekko Chat Client (Tauri v2)"]
         UI["React 19 + TypeScript UI (WebView)"]
         IPC["Tauri v2 IPC (Commands / Events / Channels)"]
         RustCore["Rust Core (Auth, WS Gateway, Sync, PTT, Routing)"]
@@ -25,22 +25,22 @@ flowchart TD
         RustCore <--> LocalDB
     end
 
-    subgraph Infra["Self-Hosted Vox Server Stack"]
+    subgraph Infra["Self-Hosted Vekko Server Stack"]
         Caddy["Caddy Reverse Proxy (HTTPS / WSS TLS)"]
-        VoxServer["vox-server (Axum Modular Monolith)"]
+        VekkoServer["vox-server (Axum Modular Monolith)"]
         PG["PostgreSQL 17 (Primary DB)"]
         LiveKit["LiveKit Server (SFU - 4+ & Voice Channels)"]
         Coturn["Coturn (STUN / TURN / TURNS for P2P)"]
         SMTP["Configured SMTP Server"]
         Files["Attachment Storage Volume"]
 
-        Caddy <--> VoxServer
+        Caddy <--> VekkoServer
         Caddy <--> LiveKit
-        VoxServer <--> PG
-        VoxServer <--> Files
-        VoxServer -->|"livekit-api (Room JWTs)"| LiveKit
-        VoxServer -->|"Ephemeral HMAC-SHA1 Creds"| Coturn
-        VoxServer -->|"lettre (STARTTLS/TLS)"| SMTP
+        VekkoServer <--> PG
+        VekkoServer <--> Files
+        VekkoServer -->|"livekit-api (Room JWTs)"| LiveKit
+        VekkoServer -->|"Ephemeral HMAC-SHA1 Creds"| Coturn
+        VekkoServer -->|"lettre (STARTTLS/TLS)"| SMTP
     end
 
     RustCore <-->|"HTTPS REST + WSS Gateway"| Caddy
@@ -117,10 +117,10 @@ sequenceDiagram
 ## 5. First-Startup Onboarding Wizard (Resumable State Machine)
 
 Persisted in local SQLite (`wizard_state` table) so closing the app mid-setup resumes cleanly:
-1. **Welcome:** Vox branding, self-hosted privacy overview, Continue.
+1. **Welcome:** Vekko Chat branding, self-hosted privacy overview, Continue.
 2. **Server Connection:** Enter server URL → `GET /api/v1/server/info` validates reachability, TLS, and API version compatibility → saves Server Profile.
 3. **Account:** Create account (with email verification code entry) OR Log in OR Forgot Password.
 4. **Profile Setup:** Display name, avatar, initial status.
 5. **Permissions:** Clear explanation and just-in-time OS permission checks (Microphone, Notifications; Camera/Screen deferred until first use or optional test).
 6. **Audio Setup:** Select input/output devices, live mic level meter, speaker test, VAD/PTT & noise suppression defaults.
-7. **Completion:** Summary and transition to main Vox workspace.
+7. **Completion:** Summary and transition to main Vekko Chat workspace.

@@ -229,7 +229,7 @@ mod tests {
     #[test]
     fn accepts_utf8_plain_text_and_sanitizes_filenames() {
         let (mime, inline) =
-            detect_and_validate_mime(b"Hello Vox!", "readme.txt", false).expect("text ok");
+            detect_and_validate_mime(b"Hello Vekko!", "readme.txt", false).expect("text ok");
         assert_eq!(mime, "text/plain; charset=utf-8");
         assert!(!inline);
         assert_eq!(sanitize_filename("../../etc/passwd"), "passwd");

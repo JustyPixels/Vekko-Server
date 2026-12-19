@@ -25,7 +25,7 @@ In real-world residential and enterprise networks:
   4. For SFU calls (LiveKit), **ICE/TCP on port 7881** provides an additional non-UDP fallback.
 
 ### 1.3 Network Switching, VPNs & Dual-Stack IPv4/IPv6
-- **Network Switching (Wi-Fi ↔ Ethernet / VPN connect):** Causes local interface/IP changes and drops active UDP bindings. Vox must detect ICE `disconnected` / `failed` states and trigger an **ICE Restart** (`pc.restartIce()` + new SDP offer/answer over WebSocket signaling) rather than forcing the user to hang up and rejoin.
+- **Network Switching (Wi-Fi ↔ Ethernet / VPN connect):** Causes local interface/IP changes and drops active UDP bindings. Vekko Chat must detect ICE `disconnected` / `failed` states and trigger an **ICE Restart** (`pc.restartIce()` + new SDP offer/answer over WebSocket signaling) rather than forcing the user to hang up and rejoin.
 - **VPN Compatibility:** Split-tunnel and full-tunnel VPNs alter routing tables and MTU. ICE gathers candidates across interfaces; if VPN UDP is blocked or unstable, TURN-over-TLS (`5349/tcp`) ensures call continuity.
 - **IPv4 and IPv6:** Dual-stack hosts gather both IPv4 and IPv6 ICE candidates. Self-hosted servers should bind both when available, while Coturn/LiveKit must not fail if a VPS only has IPv4.
 
@@ -53,7 +53,7 @@ In real-world residential and enterprise networks:
 ## 3. Self-Hosted Infrastructure Networking (§6.5)
 
 ### 3.1 Deployment Environments
-Vox targets single-VPS Linux hosts (Ubuntu/Debian), dedicated servers, and homelabs using **Docker Compose** as the primary distribution format, with a documented bare-metal `systemd` option.
+Vekko Chat targets single-VPS Linux hosts (Ubuntu/Debian), dedicated servers, and homelabs using **Docker Compose** as the primary distribution format, with a documented bare-metal `systemd` option.
 
 ### 3.2 Reverse Proxy & TLS
 - **Caddy (Recommended Default):** Automatic Let's Encrypt / ZeroSSL TLS certificate provisioning and renewal, native HTTP/2 and WebSocket (`wss://`) proxying, minimal configuration (`Caddyfile`), and zero manual certbot cron scripts.

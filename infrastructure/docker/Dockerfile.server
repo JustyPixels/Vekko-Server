@@ -1,4 +1,4 @@
-# Multi-stage build for vox-server (Rust modular monolith)
+# Multi-stage build for vekko-server (Rust modular monolith)
 FROM rust:1-bookworm AS builder
 
 WORKDIR /app
@@ -10,7 +10,7 @@ COPY server/Cargo.toml server/Cargo.toml
 COPY crates/vox-protocol crates/vox-protocol
 COPY server server
 
-RUN cargo build --release -p vox-server
+RUN cargo build --release -p vekko-server
 
 FROM debian:bookworm-slim AS runtime
 
@@ -21,13 +21,13 @@ RUN apt-get update && \
     mkdir -p /data/attachments && \
     chown -R vox:vox /data
 
-COPY --from=builder /app/target/release/vox-server /usr/local/bin/vox-server
+COPY --from=builder /app/target/release/vekko-server /usr/local/bin/vekko-server
 
 USER vox
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD ["/usr/local/bin/vox-server", "healthcheck"]
+  CMD ["/usr/local/bin/vekko-server", "healthcheck"]
 
-ENTRYPOINT ["/usr/local/bin/vox-server"]
+ENTRYPOINT ["/usr/local/bin/vekko-server"]
 CMD ["serve"]

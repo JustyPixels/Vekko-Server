@@ -30,7 +30,7 @@
 ### System & Health
 - `GET /health/live` — Liveness probe (`200 OK`).
 - `GET /health/ready` — Readiness probe (verifies PostgreSQL + LiveKit connectivity).
-- `GET /api/v1/server/info` — Public server metadata (server name, Vox API version, min client version, registration policy, SFU enabled, P2P allowed).
+- `GET /api/v1/server/info` — Public server metadata (server name, Vekko Chat API version, min client version, registration policy, SFU enabled, P2P allowed).
 
 ### Authentication & Sessions
 - `POST /api/v1/auth/register` — Create pending user & send email verification code.

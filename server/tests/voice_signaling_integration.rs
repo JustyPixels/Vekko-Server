@@ -16,17 +16,17 @@ use tokio_tungstenite::{
     },
 };
 use tower::ServiceExt;
-use vox_protocol::{
-    AuthTokensResponse, CallIdData, CallInviteData, CallMediaStateData, CallSdpData,
-    CommunityDetails, DmThreadDto, GatewayClientFrame, GatewayServerEvent, GatewayServerFrame,
-    IceServersResponse, InviteDto, Redacted, new_id,
-};
-use vox_server::{
+use vekko_server::{
     ServerConfig, ServerState,
     config::{AuthConfig, TurnConfig},
     db,
     email::{CapturingEmailSender, EmailTransport},
     routes::build_router,
+};
+use vox_protocol::{
+    AuthTokensResponse, CallIdData, CallInviteData, CallMediaStateData, CallSdpData,
+    CommunityDetails, DmThreadDto, GatewayClientFrame, GatewayServerEvent, GatewayServerFrame,
+    IceServersResponse, InviteDto, Redacted, new_id,
 };
 
 async fn setup_app() -> Option<(Router, CapturingEmailSender)> {

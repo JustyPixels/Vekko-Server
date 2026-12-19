@@ -100,7 +100,7 @@ impl Default for SmtpConfig {
             username: None,
             password: None,
             from_address: String::from("noreply@localhost"),
-            from_name: String::from("Vox Server"),
+            from_name: String::from("Vekko Server"),
         }
     }
 }
@@ -207,13 +207,13 @@ impl Default for ServerConfig {
     fn default() -> Self {
         Self {
             bind_addr: SocketAddr::from(([127, 0, 0, 1], 8080)),
-            server_name: String::from("Vox Self-Hosted Server"),
+            server_name: String::from("Vekko Self-Hosted Server"),
             public_url: None,
             database_url: Redacted::new(String::new()),
             db_max_connections: 16,
             db_connect_timeout_secs: 5,
             auto_migrate: true,
-            log_filter: String::from("vox_server=info,tower_http=info,sqlx::query=warn"),
+            log_filter: String::from("vekko_server=info,tower_http=info,sqlx::query=warn"),
             log_format: LogFormat::Pretty,
             cors_allowed_origins: Vec::new(),
             auth: AuthConfig::default(),

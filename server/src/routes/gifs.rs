@@ -97,7 +97,7 @@ async fn fetch_klipy(
 ) -> Result<Vec<GifItemDto>, AppError> {
     let client = reqwest::Client::builder()
         .timeout(GIF_TIMEOUT)
-        .user_agent("VoxBot/0.4 (+https://github.com/JustyPixels/Vox)")
+        .user_agent("VekkoBot/0.4 (+https://github.com/JustyPixels/Vekko-Chat)")
         .build()
         .map_err(|e| AppError::Internal(format!("HTTP client error: {e}")))?;
 
@@ -208,7 +208,7 @@ async fn fetch_giphy(
 ) -> Result<Vec<GifItemDto>, AppError> {
     let client = reqwest::Client::builder()
         .timeout(GIF_TIMEOUT)
-        .user_agent("VoxBot/0.4 (+https://github.com/JustyPixels/Vox)")
+        .user_agent("VekkoBot/0.4 (+https://github.com/JustyPixels/Vekko-Chat)")
         .build()
         .map_err(|e| AppError::Internal(format!("HTTP client error: {e}")))?;
 

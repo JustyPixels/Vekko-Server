@@ -6,16 +6,16 @@ use axum::{
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tower::ServiceExt;
-use vox_protocol::{
-    AuthTokensResponse, ChannelDto, ChannelPermissionsResponse, CommunityDetails, InviteDto,
-    Permissions, RoleDto, new_id,
-};
-use vox_server::{
+use vekko_server::{
     ServerConfig, ServerState,
     config::AuthConfig,
     db,
     email::{CapturingEmailSender, EmailTransport},
     routes::build_router,
+};
+use vox_protocol::{
+    AuthTokensResponse, ChannelDto, ChannelPermissionsResponse, CommunityDetails, InviteDto,
+    Permissions, RoleDto, new_id,
 };
 
 async fn setup_app() -> Option<(Router, CapturingEmailSender)> {
@@ -139,7 +139,7 @@ async fn communities_invites_rbac_overwrites_and_enforcement() {
         Method::POST,
         "/api/v1/communities",
         Some(&alice.access_token),
-        Some(json!({ "name": "Vox Engineering", "description": "Core Rust team" })),
+        Some(json!({ "name": "Vekko Engineering", "description": "Core Rust team" })),
     )
     .await;
     assert_eq!(s, StatusCode::CREATED);

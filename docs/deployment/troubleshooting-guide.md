@@ -3,12 +3,12 @@
 ---
 
 ## 1. TLS / Caddy Fails to Issue Certificate
-- **Symptom:** `https://vox.example.com` fails TLS handshake or Caddy logs ACME timeout.
+- **Symptom:** `https://vekko.example.com` fails TLS handshake or Caddy logs ACME timeout.
 - **Fix:** Confirm DNS `A`/`AAAA` records point to the server IP and TCP ports `80` and `443` are open in both the OS firewall (`ufw`) and cloud provider security group.
 
 ## 2. WebSocket Gateway (`/ws/v1`) Disconnects Immediately
 - **Symptom:** Desktop client stays on `reconnecting` or shows `disconnected`.
-- **Fix:** Ensure your reverse proxy forwards `Upgrade` and `Connection` headers (Caddy handles this automatically) and has no aggressive 30-second idle proxy timeout without heartbeat forwarding. Vox sends gateway heartbeats every `30s` with a `75s` server idle read timeout.
+- **Fix:** Ensure your reverse proxy forwards `Upgrade` and `Connection` headers (Caddy handles this automatically) and has no aggressive 30-second idle proxy timeout without heartbeat forwarding. Vekko Chat sends gateway heartbeats every `30s` with a `75s` server idle read timeout.
 
 ## 3. Emails / Verification Codes Not Arriving
 - **Symptom:** Registration succeeds but no 6-digit email arrives.
@@ -22,7 +22,7 @@
 - **Fix:**
   - Verify Coturn UDP/TCP `3478` and media relay ports (`50000-52000/udp`) are reachable from the internet.
   - Confirm `VOX_TURN_STATIC_SECRET` matches Coturn's `--static-auth-secret`.
-  - For Community Voice / 4+ calls, verify LiveKit UDP `7882` and TCP `7881` are open and `VOX_LIVEKIT_URL` is reachable via `wss://vox.example.com/livekit`.
+  - For Community Voice / 4+ calls, verify LiveKit UDP `7882` and TCP `7881` are open and `VOX_LIVEKIT_URL` is reachable via `wss://vekko.example.com/livekit`.
   - On Windows desktop, run **Start Mic Loopback Test** under `Settings -> Voice & Video` to confirm the correct input/output devices are selected.
 
 ## 5. Desktop Camera or Screen Share Blocked
@@ -32,5 +32,5 @@
   - **Channel RBAC:** Confirm your role has `USE_CAMERA` and `SHARE_SCREEN` permissions in the target community voice channel.
 
 ## 6. Inspecting Desktop & Server Logs
-- **Desktop Logs:** Open `Settings -> Diagnostics` in Vox to view the exact local log directory path (`%LOCALAPPDATA%\org.voxchat.desktop\logs` on Windows).
+- **Desktop Logs:** Open `Settings -> Diagnostics` in Vekko Chat to view the exact local log directory path (`%LOCALAPPDATA%\org.voxchat.desktop\logs` on Windows).
 - **Server Logs:** Run `docker compose logs -f vox-server` (JSON-formatted via `tracing`, with secrets and message bodies redacted).
