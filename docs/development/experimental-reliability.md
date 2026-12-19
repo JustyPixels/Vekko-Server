@@ -1,4 +1,28 @@
-# Experimental Vox reliability review · 0.4.5-experimental.2
+# Experimental Vox reliability review · 0.4.5-experimental.3
+
+## Video latency and speech indicators · experimental.3
+
+### Low-latency forwarding
+
+str0m 0.24.1 asks for another poll one microsecond after a paced packet. Waiting a full two-millisecond runtime tick between packets could leave a fast share many seconds behind. The room now handles up to 32 immediately due timers per drain. Ordinary pacing deadlines remain in effect. Recheck the immediate deadline convention when upgrading str0m.
+
+If the oldest unsent packet in a video stream is over 120 ms old, the server stops adding dependent frames and requests a keyframe. It resumes after the queue recovers and an independent frame arrives. Requests are limited to one per 500 ms per affected subscription. The threshold controls admission, not total end-to-end latency. The SFU keeps forwarding audio. For speech outlines, only microphone packets count. A silent level overrides a stuck activity flag and the last speech indication expires after 350 ms. Community calls use the SFU speaker list.
+
+### Using high-resolution screen sharing
+
+Choose a source at its native resolution. The Windows capture path avoids upscaling. Its fallback accepts 60 FPS and JPEG encoding can use AVX2 on supported CPUs. The browser picker shares the same presets. Screen limits at 30 FPS are 2, 5, 8, 14 and 20 Mbps for 360p through 2160p, increased by 50% above 30 FPS. All are ceilings. Actual performance depends on capture, encoding, decoder capacity and both network paths.
+
+When sending above 1080p, three consecutive slow samples with evidence of encoder pressure trigger a switch toward 1080p for that share. Restart the share to try the higher setting again. In private calls monitoring covers the first peer. Open **Video statistics** in the call stage during video to see available stream rates, dimensions, network RTT, jitter, loss, frame drops and interval averages for buffering and codec work. RTT and jitter-buffer time cannot measure complete capture-to-display delay. Missing fields depend on WebView2 support.
+
+### Repeatable timing check
+
+Use two clients with a shared clock on the same machine, joined via the remote SFU. Render a millisecond timestamp and high-contrast binary time strip in a moving canvas before each capture. Read the strip from the receiving video in requestVideoFrameCallback and subtract from the receiver clock modulo the strip period. Log presented frame ages separately from decoded frame counts, resolution, loss and stalls. Generate a short tone and simultaneous flash every four seconds and compare detected arrivals. Inspect first and last minutes separately. Repeat with a real application and two physical PCs before accepting a hardware performance target.
+
+### Remote test · 2026-12-19
+
+Two Chromium clients on a single Windows host used a remote experimental str0m server on a low-RTT path. With a synthetic 1080p30 source, 917.4 seconds between samples averaged 29.57 decoded FPS and 7.53 Mbps. The received width was 1920 in 278 of 300 samples. Across 20,314 video callback measurements, median frame age was 81 ms, p95 was 129 ms and the maximum was 4.07 s. The median of interval medians was 123 ms in the first minute and 90 ms in the last. No sustained backlog was observed. The isolated stall remains unexplained. Nearest audio and visual marker offsets had a p95 of 63 ms, with 230 detected flashes and 229 tones. The measurement includes browser scheduling and excludes physical display and speaker delays.
+
+A 4K60 synthetic stress test overloaded the encoder and triggered the 1080p fallback. Sustained 4K60, physical application capture and performance between two Windows PCs remain unverified.
 
 ## Community calls and screen sharing · experimental.2
 

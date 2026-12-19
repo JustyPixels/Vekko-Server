@@ -1,5 +1,9 @@
 # Vox Development Roadmap
 
+## Video latency and speech indicators · experimental.3
+
+Community screen shares now service immediate str0m pacing deadlines and recover from a stale send queue at a keyframe. The client can reduce an overloaded high-resolution share to 1080p. Video statistics are available on the call stage.
+
 ## Community calls and screen sharing · experimental.2
 
 The SFU waits for the initial client offer before subscribing. Desktop signaling handles overlapping offers, and private and server calls share new adaptive video limits.
@@ -8,7 +12,7 @@ The SFU waits for the initial client offer before subscribing. Desktop signaling
 
 Experimental screen sharing uses separate WebRTC senders for voice, camera, tab video and tab audio.
 
-[0.4.5-experimental.2](experimental-reliability.md) pairs the str0m desktop and server. Account isolation, full retries, access checks, attachment transactions, PTT gating, replay recovery and the self-host package are implemented. Hardware and clean deployment acceptance remain open. Earlier release tables are historical.
+[0.4.5-experimental.3](experimental-reliability.md) pairs the str0m desktop and server. Account isolation, full retries, access checks, attachment transactions, PTT gating, replay recovery and the self-host package are implemented. Hardware and clean deployment acceptance remain open. Earlier release tables are historical.
 
 
 ---

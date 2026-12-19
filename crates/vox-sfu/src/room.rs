@@ -86,7 +86,44 @@ struct DrainedPeer {
     next_timeout: Instant,
 }
 
+fn immediate_deadline(cursor: Instant, deadline: Instant) -> bool {
+    deadline.saturating_duration_since(cursor) <= Duration::from_micros(1)
+}
+
+fn microphone_active(level: Option<i8>, voice: Option<bool>) -> bool {
+    // Chromium can keep the activity bit set on silent Opus packets.
+    level.map_or(voice == Some(true), |db| {
+        db > -48 && db <= 0 && voice != Some(false)
+    })
+}
+
+#[derive(Default)]
+struct VideoGate {
+    requested: Option<Instant>,
+}
+
+impl VideoGate {
+    // Drop complete frames before packetization. After a gap no delta is safe
+    // until the publisher supplies a new independent frame.
+    fn admit(&mut self, now: Instant, oldest: Option<Instant>, key: bool) -> (bool, bool) {
+        let stale =
+            oldest.is_some_and(|t| now.saturating_duration_since(t) > Duration::from_millis(120));
+        if !stale && (self.requested.is_none() || key) {
+            self.requested = None;
+            return (true, false);
+        }
+        let request = self
+            .requested
+            .is_none_or(|t| now.saturating_duration_since(t) >= Duration::from_millis(500));
+        if request {
+            self.requested = Some(now);
+        }
+        (false, request)
+    }
+}
+
 pub struct SfuPeerSession {
+    video_gates: HashMap<Mid, VideoGate>,
     pub user_id: Uuid,
     pub display_name: String,
     pub capabilities: PeerCapabilities,
@@ -154,6 +191,7 @@ impl SfuPeerSession {
             subscriptions: HashMap::new(),
             retired_mids: Vec::new(),
             egress_sources: HashMap::new(),
+            video_gates: HashMap::new(),
             initial_offer_received: false,
             pending_offer: None,
             needs_renegotiate: false,
@@ -261,6 +299,11 @@ impl SfuPeerSession {
             next_timeout: now + Duration::from_millis(50),
         };
 
+        // str0m asks for an immediate timeout after each paced RTP packet.
+        // Waiting for the next 2 ms tick here limits video to ~500 packets/s.
+        // Bound each burst so one peer cannot monopolize the room lock.
+        let mut immediate = 0;
+        let mut cursor = now;
         loop {
             match self
                 .rtc
@@ -271,6 +314,12 @@ impl SfuPeerSession {
                     drained
                         .transmits
                         .push((tx.source, tx.destination, tx.contents.to_vec()));
+                }
+                // str0m 0.24 represents PacerReason::Immediate as last_handle_time + 1 µs.
+                Output::Timeout(t) if immediate < 32 && immediate_deadline(cursor, t) => {
+                    immediate += 1;
+                    cursor = cursor.max(t);
+                    self.handle_timeout(cursor)?;
                 }
                 Output::Timeout(t) => {
                     drained.next_timeout = t;
@@ -370,6 +419,7 @@ impl SfuRoom {
                 }
                 peer.retired_mids.push(*mid);
                 peer.egress_sources.remove(mid);
+                peer.video_gates.remove(mid);
                 false
             });
         }
@@ -945,12 +995,22 @@ impl SfuRoomManager {
                         track.owner_id != sub_id && track.media_kind == MediaKind::Video
                     })
                     .count();
+                // A long audio-only period can leave the estimate below one video frame
+                // per pacing window. Restore the initial estimate on the first screen.
+                if video == 1
+                    && sub.egress_bitrate_kbps < 5000
+                    && track_hints
+                        .iter()
+                        .any(|h| h.kind == SfuTrackKind::ScreenVideo)
+                {
+                    sub.rtc.bwe().reset(Bitrate::kbps(5000));
+                }
                 sub.rtc
                     .bwe()
                     .set_desired_bitrate(Bitrate::kbps(match video {
                         0 => 128,
-                        1 => 8000,
-                        _ => 14000,
+                        1 => 32000,
+                        _ => 40000,
                     }));
                 sub.pending_offer = Some(pending);
                 sub.needs_renegotiate = false;
@@ -958,6 +1018,7 @@ impl SfuRoomManager {
                 for (key, mid) in removed {
                     sub.subscriptions.remove(&key);
                     sub.egress_sources.remove(&mid);
+                    sub.video_gates.remove(&mid);
                 }
                 for (src_key, out_mid) in added_pairs {
                     sub.subscriptions.insert(src_key, out_mid);
@@ -1002,14 +1063,11 @@ impl SfuRoomManager {
                 if source_muted {
                     continue;
                 }
-                let voice_active = data.ext_vals.voice_activity.unwrap_or_else(|| {
-                    data.ext_vals
-                        .audio_level
-                        .is_some_and(|lvl| lvl > -55 && lvl < 0)
-                });
+                let voice_active =
+                    microphone_active(data.ext_vals.audio_level, data.ext_vals.voice_activity);
                 if voice_active && let Some(src_peer) = room.peers.get_mut(&source_uid) {
                     let was_speaking = src_peer.speaking_until.is_some_and(|t| t > now);
-                    src_peer.speaking_until = Some(now + Duration::from_millis(650));
+                    src_peer.speaking_until = Some(now + Duration::from_millis(350));
                     if !was_speaking && !room.active_speakers.contains(&source_uid) {
                         room.active_speakers.push(source_uid);
                         actions.push(SfuEngineAction::ActiveSpeakers {
@@ -1028,6 +1086,7 @@ impl SfuRoomManager {
                 .filter(|id| *id != source_uid)
                 .collect();
 
+            let mut refresh = false;
             for sub_id in sub_ids {
                 let Some(sub) = room.peers.get_mut(&sub_id) else {
                     continue;
@@ -1038,6 +1097,22 @@ impl SfuRoomManager {
                 let Some(&out_mid) = sub.subscriptions.get(&(source_uid, data.mid)) else {
                     continue;
                 };
+                if pub_track.media_kind == MediaKind::Video {
+                    let oldest = sub
+                        .rtc
+                        .direct_api()
+                        .stream_tx_by_mid(out_mid, None)
+                        .and_then(|tx| tx.queue_info()?.first_unsent());
+                    let (send, request) = sub.video_gates.entry(out_mid).or_default().admit(
+                        now,
+                        oldest,
+                        data.is_keyframe(),
+                    );
+                    refresh |= request;
+                    if !send {
+                        continue;
+                    }
+                }
                 let Some(mut writer) = sub.rtc.writer(out_mid) else {
                     continue;
                 };
@@ -1054,6 +1129,17 @@ impl SfuRoomManager {
                 if writer.write(pt, now, data.time, data.data.clone()).is_ok()
                     && let Ok(d) = sub.drain(now)
                 {
+                    Self::push_transmits(actions, d.transmits);
+                }
+            }
+            if refresh
+                && let Some(publisher) = room.peers.get_mut(&source_uid)
+                && let Some(mut writer) = publisher.rtc.writer(data.mid)
+            {
+                if let Err(err) = writer.request_keyframe(None, KeyframeRequestKind::Pli) {
+                    tracing::debug!(%err,"keyframe request unavailable");
+                }
+                if let Ok(d) = publisher.drain(now) {
                     Self::push_transmits(actions, d.transmits);
                 }
             }
@@ -1081,6 +1167,45 @@ impl SfuRoomManager {
 #[cfg(test)]
 mod tests {
     use std::collections::VecDeque;
+    #[test]
+    fn immediate_pacer_deadline_is_one_microsecond_ahead() {
+        let now = Instant::now();
+        assert!(super::immediate_deadline(
+            now,
+            now + Duration::from_micros(1)
+        ));
+        assert!(!super::immediate_deadline(
+            now,
+            now + Duration::from_micros(200)
+        ));
+    }
+    #[test]
+    fn stale_video_waits_for_keyframe_and_limits_pli() {
+        let now = Instant::now();
+        let mut gate = super::VideoGate::default();
+        assert_eq!(gate.admit(now, None, false), (true, false));
+        assert_eq!(
+            gate.admit(now, Some(now - Duration::from_millis(150)), false),
+            (false, true)
+        );
+        assert_eq!(gate.admit(now, None, false), (false, false));
+        assert_eq!(
+            gate.admit(now + Duration::from_secs(1), None, false),
+            (false, true)
+        );
+        assert_eq!(
+            gate.admit(now + Duration::from_secs(1), None, true),
+            (true, false)
+        );
+    }
+    #[test]
+    fn silence_overrides_stuck_activity_bit() {
+        assert!(!super::microphone_active(Some(-127), Some(true)));
+        assert!(!super::microphone_active(Some(-55), Some(true)));
+        assert!(super::microphone_active(Some(-23), Some(true)));
+        assert!(super::microphone_active(Some(-23), None));
+    }
+
     use std::net::{IpAddr, Ipv4Addr, SocketAddr};
     use std::time::{Duration, Instant};
 
