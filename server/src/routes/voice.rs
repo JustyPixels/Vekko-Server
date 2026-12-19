@@ -112,7 +112,7 @@ pub async fn mint_voice_channel_token(
                     local_candidate,
                 )
                 .await
-                .map_err(|e| AppError::Internal(format!("Vox SFU join failed: {e}")))?;
+                .map_err(|e| AppError::Internal(format!("Vekko SFU join failed: {e}")))?;
             (
                 state
                     .config
@@ -225,7 +225,7 @@ pub async fn mint_call_sfu_token(
                     local_candidate,
                 )
                 .await
-                .map_err(|e| AppError::Internal(format!("Vox SFU join failed: {e}")))?;
+                .map_err(|e| AppError::Internal(format!("Vekko SFU join failed: {e}")))?;
             (
                 state
                     .config

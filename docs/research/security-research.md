@@ -24,7 +24,7 @@
   - Desktop client **never** disables TLS certificate validation in production (explicitly prohibited by Prompt §28). Local development (`localhost` / `127.0.0.1`) may use explicit HTTP dev mode only when compiled/flagged for local dev.
   - WebRTC media uses mandatory **DTLS-SRTP**.
 - **Tauri v2 Capability & CSP Hardening:**
-  - Strict Content Security Policy (`default-src 'self'`, no `unsafe-inline` scripts, `connect-src` restricted to configured Vox server origins).
+  - Strict Content Security Policy (`default-src 'self'`, no `unsafe-inline` scripts, `connect-src` restricted to configured Vekko Chat server origins).
   - Tauri v2 Capabilities grant only minimum required plugin permissions to the `main` window.
   - All Tauri IPC command arguments are validated in Rust before use.
 - **XSS, SQLi & CSRF Prevention:**
@@ -57,6 +57,6 @@ Arbitrary file uploads are a major attack vector (stored XSS, malware hosting, S
 
 ## 5. Logging Privacy & Zero-Telemetry Policy (§29, §33)
 
-- **Zero Default Telemetry:** Vox makes **zero** outbound connections to Vox-operated servers. No analytics, crash-reporting SaaS, or update pings occur unless explicitly configured by the user/admin (and updater URLs point to self-hosted or user-approved release mirrors).
+- **Zero Default Telemetry:** Vekko Chat makes **zero** outbound connections to Vekko Chat-operated servers. No analytics, crash-reporting SaaS, or update pings occur unless explicitly configured by the user/admin (and updater URLs point to self-hosted or user-approved release mirrors).
 - **Structured Log Redaction:** Custom `tracing` wrappers and `#[serde(skip_serializing)]` / `Debug` redaction on secret types guarantee that passwords, verification codes, JWTs, refresh tokens, TURN secrets, SMTP passwords, and private message bodies **never** appear in server or client logs.
-- **External Dependencies Documented:** Every runtime network call made by the client (configured Vox server, configured STUN/TURN, configured LiveKit SFU, optional update check) is user-visible and documented.
+- **External Dependencies Documented:** Every runtime network call made by the client (configured Vekko Chat server, configured STUN/TURN, configured LiveKit SFU, optional update check) is user-visible and documented.

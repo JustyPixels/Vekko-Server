@@ -363,7 +363,7 @@ mod tests {
             validate_username("this_username_is_way_too_long"),
             Err(ValidationError::InvalidUsername)
         );
-        assert!(validate_bio("Hello from Vox!").is_ok());
+        assert!(validate_bio("Hello from Vekko!").is_ok());
         assert_eq!(
             validate_custom_emoji_name(":Party_Parrot:"),
             Ok(String::from("party_parrot"))

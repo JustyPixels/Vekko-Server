@@ -7,10 +7,10 @@
 ## 1. Proposed Repository Structure
 
 ```text
-Vox/
+Vekko-Chat/
 ├── AGENTS.md
 ├── README.md
-├── Cargo.toml                  # Rust workspace (vox-protocol, vox-server, vox-desktop)
+├── Cargo.toml                  # Rust workspace (vox-protocol, vekko-server, vekko-chat)
 ├── package.json                # pnpm workspace root
 ├── pnpm-workspace.yaml
 ├── docs/
@@ -23,7 +23,7 @@ Vox/
 │   └── vox-protocol/           # Shared Rust DTOs, RBAC bitflags, validation, errors
 ├── server/
 │   ├── Cargo.toml
-│   ├── src/                    # vox-server modular monolith
+│   ├── src/                    # vekko-server modular monolith
 │   ├── migrations/             # sqlx PostgreSQL migrations
 │   └── tests/                  # Integration & security tests
 ├── apps/
@@ -49,7 +49,7 @@ Vox/
 
 ### TypeScript & React (`apps/desktop/src/`)
 - **Strict TypeScript:** `"strict": true`, no `any` escapes without justification.
-- **UI Discipline:** Build reusable Vox design-system primitives (Button, Input, Modal, Tooltip, ContextMenu, Avatar, MessageCard, VoiceControls). Never ship dead buttons or unimplemented placeholders disguised as working features.
+- **UI Discipline:** Build reusable Vekko Chat design-system primitives (Button, Input, Modal, Tooltip, ContextMenu, Avatar, MessageCard, VoiceControls). Never ship dead buttons or unimplemented placeholders disguised as working features.
 - **Accessibility:** Keyboard navigation, focus management, and WCAG-compliant contrast via Radix UI primitives.
 
 ### Testing & Definition of Done (§40)

@@ -1,5 +1,5 @@
-# Vox Self-Hosted Production Stack (v0.1.0)
-# Services: PostgreSQL 17, Vox Server, LiveKit SFU, Coturn STUN/TURN, Caddy TLS Reverse Proxy
+# Vekko Self-Hosted Production Stack (v0.1.0)
+# Services: PostgreSQL 17, Vekko Server, LiveKit SFU, Coturn STUN/TURN, Caddy TLS Reverse Proxy
 
 services:
   postgres:
@@ -33,11 +33,11 @@ services:
         condition: service_healthy
     environment:
       VOX_BIND_ADDR: 0.0.0.0:8080
-      VOX_SERVER_NAME: ${VOX_SERVER_NAME:-Vox Self-Hosted Server}
+      VOX_SERVER_NAME: ${VOX_SERVER_NAME:-Vekko Self-Hosted Server}
       VOX_PUBLIC_URL: ${VOX_PUBLIC_URL:-https://localhost}
       DATABASE_URL: postgres://${POSTGRES_USER:-vox}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-vox}
       VOX_AUTO_MIGRATE: ${VOX_AUTO_MIGRATE:-true}
-      VOX_LOG: ${VOX_LOG:-vox_server=info,tower_http=info,sqlx::query=warn}
+      VOX_LOG: ${VOX_LOG:-vekko_server=info,tower_http=info,sqlx::query=warn}
       VOX_LOG_FORMAT: ${VOX_LOG_FORMAT:-json}
       VOX_JWT_ED25519_SEED: ${VOX_JWT_ED25519_SEED:?VOX_JWT_ED25519_SEED must be set in .env}
       VOX_CODE_PEPPER: ${VOX_CODE_PEPPER:?VOX_CODE_PEPPER must be set in .env}
@@ -61,7 +61,7 @@ services:
       VOX_SMTP_USERNAME: ${VOX_SMTP_USERNAME:-}
       VOX_SMTP_PASSWORD: ${VOX_SMTP_PASSWORD:-}
       VOX_SMTP_FROM_ADDRESS: ${VOX_SMTP_FROM_ADDRESS:-noreply@localhost}
-      VOX_SMTP_FROM_NAME: ${VOX_SMTP_FROM_NAME:-Vox Server}
+      VOX_SMTP_FROM_NAME: ${VOX_SMTP_FROM_NAME:-Vekko Server}
     volumes:
       - vox_attachments:/data/attachments
     networks:

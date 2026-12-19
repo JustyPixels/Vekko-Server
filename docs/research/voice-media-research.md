@@ -46,7 +46,7 @@ Splitting media tracks across different topologies (SFU vs P2P) within the **sam
 4. **IP Address Leakage:** Sending camera/screen share over P2P exposes the user's public IP to peers even though voice was routed through the SFU.
 
 ### Recommended Alternative: Call-Level Hybrid Routing
-Instead of splitting tracks within a single call, Vox uses **Call-Level Hybrid Routing**:
+Instead of splitting tracks within a single call, Vekko Chat uses **Call-Level Hybrid Routing**:
 - **1:1 Private DM Calls:** **P2P by default** for all tracks (voice + camera + screen share) over a single `RTCPeerConnection` with STUN + Coturn TURN fallback.
 - **Small Group DM Calls (2–3 participants):** **P2P mesh by default** for voice; automatically upgrades the call to **LiveKit SFU** if a 4th participant joins OR if a participant starts high-bitrate screen sharing (configurable server/client policy).
 - **Large Group Calls (4+) & Community Voice Channels:** **LiveKit SFU by default** for all tracks (voice + camera + screen share).
@@ -68,7 +68,7 @@ Instead of splitting tracks within a single call, Vox uses **Call-Level Hybrid R
    - **`audiopus` / `opus`:** Opus codec bindings.
    - **`ringbuf`:** Lock-free ring buffers bridging real-time OS audio callbacks to 10ms/20ms DSP frames.
 
-**Architectural Decision (User Approved):** Vox will build a **Native Rust Media Engine** (`MediaEngine` trait in `vox-desktop`, using `cpal`, `sonora`/`aec3`, `nnnoiseless`, `livekit-webrtc`/`str0m`, and native OS screen/camera capture) from the start rather than relying on WebView2/WebKitGTK/WKWebView WebRTC differences. This guarantees uniform cross-platform audio DSP, Push-to-Talk, output device selection, and system audio capture.
+**Architectural Decision (User Approved):** Vekko Chat will build a **Native Rust Media Engine** (`MediaEngine` trait in `vekko-chat`, using `cpal`, `sonora`/`aec3`, `nnnoiseless`, `livekit-webrtc`/`str0m`, and native OS screen/camera capture) from the start rather than relying on WebView2/WebKitGTK/WKWebView WebRTC differences. This guarantees uniform cross-platform audio DSP, Push-to-Talk, output device selection, and system audio capture.
 
 ---
 

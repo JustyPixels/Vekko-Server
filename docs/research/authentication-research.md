@@ -10,7 +10,7 @@
 - **Algorithm:** **Argon2id** via the Rust `argon2` crate (`0.5+`), using `SaltString::generate(&mut OsRng)`.
 - **Parameters (OWASP Password Storage Cheat Sheet):**
   - OWASP minimum baseline: $m = 19\text{ MiB}$ ($19,456\text{ KiB}$), $t = 2$ iterations, $p = 1$ parallelism.
-  - **Vox Default:** $m = 64\text{ MiB}$, $t = 3$, $p = 1$ (configurable by server admins down to the OWASP floor on low-RAM VPSs).
+  - **Vekko Chat Default:** $m = 64\text{ MiB}$, $t = 3$, $p = 1$ (configurable by server admins down to the OWASP floor on low-RAM VPSs).
   - **Transparent Rehash-on-Login:** Stored PHC string embeds parameters; if the server's configured cost increases, `vox-server` automatically re-hashes on next successful login.
 - **Password Policy (NIST SP 800-63B Aligned):**
   - Minimum 10 characters (recommend 12+), maximum 128 characters (prevents DoS on hashing).

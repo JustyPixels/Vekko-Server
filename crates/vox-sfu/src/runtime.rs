@@ -65,7 +65,7 @@ impl SfuRuntimeHandle {
     pub fn send(&self, cmd: SfuRuntimeCommand) -> Result<(), SfuError> {
         self.tx
             .send(cmd)
-            .map_err(|_| SfuError::Rtc(String::from("Vox SFU runtime channel closed")))
+            .map_err(|_| SfuError::Rtc(String::from("Vekko SFU runtime channel closed")))
     }
 
     pub fn send_signal(

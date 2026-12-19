@@ -15,7 +15,7 @@ use tokio::sync::RwLock;
 use uuid::Uuid;
 use vox_protocol::{SfuDiagnosticsData, SfuSignalMessage, SfuTrackHint, SfuTrackKind};
 
-use crate::{VoxSfuConfig, error::SfuError};
+use crate::{VekkoSfuConfig, error::SfuError};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PeerCapabilities {
@@ -437,13 +437,13 @@ impl SfuRoom {
 
 #[derive(Debug)]
 pub struct SfuRoomManager {
-    config: VoxSfuConfig,
+    config: VekkoSfuConfig,
     rooms: RwLock<HashMap<String, SfuRoom>>,
 }
 
 impl SfuRoomManager {
     #[must_use]
-    pub fn new(config: VoxSfuConfig) -> Self {
+    pub fn new(config: VekkoSfuConfig) -> Self {
         Self {
             config,
             rooms: RwLock::new(HashMap::new()),
@@ -451,7 +451,7 @@ impl SfuRoomManager {
     }
 
     #[must_use]
-    pub fn config(&self) -> &VoxSfuConfig {
+    pub fn config(&self) -> &VekkoSfuConfig {
         &self.config
     }
 
@@ -1219,7 +1219,7 @@ mod tests {
     use vox_protocol::{SfuSignalMessage, SfuTrackHint, SfuTrackKind};
 
     use super::{PeerCapabilities, SfuEngineAction, SfuPeerSession, SfuRoomManager};
-    use crate::{VoxSfuConfig, error::SfuError};
+    use crate::{VekkoSfuConfig, error::SfuError};
 
     #[allow(clippy::too_many_arguments)]
     async fn pump_clients_and_sfu(
@@ -1303,7 +1303,7 @@ mod tests {
 
     #[tokio::test]
     async fn room_manager_enforces_capacity_and_cleans_up_empty_rooms() {
-        let mgr = SfuRoomManager::new(VoxSfuConfig {
+        let mgr = SfuRoomManager::new(VekkoSfuConfig {
             max_peers_per_room: 2,
             max_rooms: 1,
             ..Default::default()
@@ -1418,7 +1418,7 @@ mod tests {
     #[tokio::test]
     async fn three_peer_opus_audio_forwarding_and_mute_enforcement() {
         let sfu_addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 7884);
-        let sfu = SfuRoomManager::new(VoxSfuConfig::default());
+        let sfu = SfuRoomManager::new(VekkoSfuConfig::default());
         let room = "voice_audio_test";
 
         let u1 = Uuid::now_v7();
@@ -1568,7 +1568,7 @@ mod tests {
 
     #[tokio::test]
     async fn subscriber_gets_screen_audio_and_video_with_server_owned_ids() {
-        let sfu = SfuRoomManager::new(VoxSfuConfig::default());
+        let sfu = SfuRoomManager::new(VekkoSfuConfig::default());
         let room = "voice_share";
         let publisher = Uuid::now_v7();
         let subscriber = Uuid::now_v7();
@@ -1681,7 +1681,7 @@ mod tests {
     #[tokio::test]
     async fn video_track_forwards_pli_keyframe_request_to_publisher() {
         let sfu_addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 7884);
-        let sfu = SfuRoomManager::new(VoxSfuConfig::default());
+        let sfu = SfuRoomManager::new(VekkoSfuConfig::default());
         let room = "voice_video_pli";
 
         let u1 = Uuid::now_v7();

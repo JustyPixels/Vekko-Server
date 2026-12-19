@@ -8,7 +8,7 @@ use std::{
 use sqlx::PgPool;
 use tokio::sync::RwLock;
 use vox_protocol::LinkEmbedDto;
-use vox_sfu::{SfuRoomManager, SfuRuntimeHandle, VoxSfuConfig};
+use vox_sfu::{SfuRoomManager, SfuRuntimeHandle, VekkoSfuConfig};
 
 use crate::{
     auth::{crypto::JwtSigner, rate_limit::RateLimiter},
@@ -56,7 +56,7 @@ impl ServerState {
             issuer,
             config.auth.access_token_ttl_secs,
         );
-        let sfu = Arc::new(SfuRoomManager::new(VoxSfuConfig {
+        let sfu = Arc::new(SfuRoomManager::new(VekkoSfuConfig {
             udp_bind_addr: SocketAddr::from((Ipv4Addr::UNSPECIFIED, config.sfu.udp_port)),
             public_ip: config.sfu.public_ip,
             ..Default::default()

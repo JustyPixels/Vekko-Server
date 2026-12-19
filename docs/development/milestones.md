@@ -1,4 +1,8 @@
-# Vox Milestones & Acceptance Criteria
+# Vekko Chat Milestones & Acceptance Criteria
+
+## The Rebranding update · 0.4.6-experimental.1
+
+Verify the taskbar title, launcher, updater URL, portable executable and server bundle. Check the website navigation on desktop and mobile. Preserve existing keyring, local database and protocol identifiers.
 
 ## Video latency and speech indicators · experimental.3
 
@@ -34,13 +38,13 @@ Check microphone mute, shared audio continuity and screen track removal with two
 - **Acceptance Criteria:**
   - `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` pass.
   - `pnpm lint`, `pnpm typecheck`, `pnpm test` pass.
-  - `apps/desktop` builds and opens a clean Vox window on Windows.
+  - `apps/desktop` builds and opens a clean Vekko Chat window on Windows.
   - `vox-server` builds, starts, and responds `200 OK` on `/health/live`.
 
 ---
 
 ## Phases 2–13 (Summary Targets)
-- **Phase 2 — UI Foundation:** Vox visual identity tokens (colors, typography, spacing, radii), 3-column Discord-inspired shell (Server rail, Channel/DM sidebar, Main stage + optional Member list, User/Voice dock), Settings modal, loading/error/empty states, clearly isolated mock data.
+- **Phase 2 — UI Foundation:** Vekko Chat visual identity tokens (colors, typography, spacing, radii), 3-column Discord-inspired shell (Server rail, Channel/DM sidebar, Main stage + optional Member list, User/Voice dock), Settings modal, loading/error/empty states, clearly isolated mock data.
 - **Phase 3 — Server Foundation:** `vox-server` config, PostgreSQL 17 `sqlx` pool + initial migrations, `/health/ready`, structured logging, Docker Compose (`caddy`, `vox-server`, `postgres`).
 - **Phase 4 — Authentication & Onboarding:** 7-step resumable First-Startup Wizard, registration, `lettre` email verification codes, Argon2id, Ed25519 JWT + rotating refresh tokens in OS Keyring, password recovery, admin SMTP test.
 - **Phase 5 — Communities & Permissions:** Community CRUD, invites, text/voice channels, 64-bit RBAC roles & channel overwrites, server-authoritative permission enforcement tests.
@@ -60,5 +64,5 @@ Check microphone mute, shared audio continuity and screen track removal with two
 - **`v0.3.3` Patch Release:** Windows Taskbar Thumbnail Toolbar (`ITaskbarList3`) hover controls (Camera, Mute, Deafen, Disconnect) and 180s updater download timeout.
 - **`v0.3.4` Patch Release:** Fixed app/taskbar mute & deafen icon sync and added Discord-style startup auto-updater with SHA-256-verified in-place binary hot-swap (`--wait-pid` relaunch).
 - **Phase 17 — Community & Server Admin Power (`v0.3.5`, Complete):** Channel categories & drag-and-drop/up-down reordering, community icons & banners, bans/timeouts/slowmode/audit logs, and in-app Server Admin dashboard.
-- **`v0.3.6` Brand & Website Refresh:** New Vox mascot logo (`#494CD1` rounded badge + transparent mark), aligned Windows/Tauri app icons, cobalt-indigo desktop theme tokens, and `/unslop` GitHub Pages redesign.
+- **`v0.3.6` Brand & Website Refresh:** New Vekko Chat mascot logo (`#494CD1` rounded badge + transparent mark), aligned Windows/Tauri app icons, cobalt-indigo desktop theme tokens, and `/unslop` GitHub Pages redesign.
 - **Phase 18 — Self-Hosted Differentiators (`v0.6.0`, Planned):** Multi-server switcher, optional E2EE 1:1 DMs, high-bitrate Opus stereo rooms & zero-restriction self-hosted uploads.

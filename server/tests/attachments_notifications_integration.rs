@@ -6,16 +6,16 @@ use axum::{
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tower::ServiceExt;
-use vox_protocol::{
-    AttachmentDto, AuthTokensResponse, CommunityDetails, InviteDto, MessageDto,
-    MessagePageResponse, NotificationPreferencesDto, Permissions, Redacted, new_id,
-};
-use vox_server::{
+use vekko_server::{
     ServerConfig, ServerState,
     config::{AttachmentConfig, AuthConfig},
     db,
     email::{CapturingEmailSender, EmailTransport},
     routes::build_router,
+};
+use vox_protocol::{
+    AttachmentDto, AuthTokensResponse, CommunityDetails, InviteDto, MessageDto,
+    MessagePageResponse, NotificationPreferencesDto, Permissions, Redacted, new_id,
 };
 
 async fn setup_app(
@@ -98,7 +98,7 @@ async fn multipart_upload(
     content_type: &str,
     file_bytes: &[u8],
 ) -> (StatusCode, Value) {
-    let boundary = "----VoxTestBoundary12345";
+    let boundary = "----VekkoTestBoundary12345";
     let mut body = Vec::new();
     body.extend_from_slice(
         format!(

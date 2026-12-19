@@ -1,5 +1,5 @@
-# Vox Experimental Stack (Embedded str0m SFU — isolated from production)
-# Ports: 8444/tcp (HTTPS/WSS), 7884/udp (Vox str0m SFU media)
+# Vekko Chat Experimental Stack (Embedded str0m SFU — isolated from production)
+# Ports: 8444/tcp (HTTPS/WSS), 7884/udp (Vekko str0m SFU media)
 # Does NOT require a separate LiveKit container.
 
 services:
@@ -34,11 +34,11 @@ services:
       - "7884:7884/udp"
     environment:
       VOX_BIND_ADDR: 0.0.0.0:8080
-      VOX_SERVER_NAME: ${VOX_SERVER_NAME:-Vox Experimental (str0m SFU)}
+      VOX_SERVER_NAME: ${VOX_SERVER_NAME:-Vekko Chat Experimental (str0m SFU)}
       VOX_PUBLIC_URL: ${VOX_PUBLIC_URL:-https://localhost:8444}
       DATABASE_URL: postgres://${POSTGRES_USER:-vox}:${POSTGRES_PASSWORD}@postgres-exp:5432/${POSTGRES_DB:-vox_exp}
       VOX_AUTO_MIGRATE: "true"
-      VOX_LOG: ${VOX_LOG:-vox_server=info,vox_sfu=debug,tower_http=info,sqlx::query=warn}
+      VOX_LOG: ${VOX_LOG:-vekko_server=info,vox_sfu=debug,tower_http=info,sqlx::query=warn}
       VOX_LOG_FORMAT: ${VOX_LOG_FORMAT:-json}
       VOX_JWT_ED25519_SEED: ${VOX_JWT_ED25519_SEED:?VOX_JWT_ED25519_SEED must be set in .env.experimental}
       VOX_CODE_PEPPER: ${VOX_CODE_PEPPER:?VOX_CODE_PEPPER must be set in .env.experimental}

@@ -57,5 +57,5 @@ chmod 600 "$BACKUP_DIR/env.backup"
 4. Start the full stack and verify readiness:
    ```bash
    docker compose up -d
-   curl -fsS https://vox.example.com/health/ready
+   curl -fsS https://vekko.example.com/health/ready
    ```

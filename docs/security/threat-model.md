@@ -1,4 +1,4 @@
-# Vox Threat Model (Phase 0)
+# Vekko Chat Threat Model (Phase 0)
 
 > **Document Status:** Proposed / Target Threat Model (Phase 0 — Not Yet Implemented).
 

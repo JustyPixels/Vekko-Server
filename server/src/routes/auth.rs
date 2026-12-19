@@ -152,14 +152,14 @@ async fn issue_verification_code(
         (
             format!("{} — Password Reset Code", state.config.server_name),
             format!(
-                "Your Vox password reset code is: {code}\n\nThis code expires in 15 minutes and can only be used once."
+                "Your Vekko password reset code is: {code}\n\nThis code expires in 15 minutes and can only be used once."
             ),
         )
     } else {
         (
             format!("{} — Email Verification Code", state.config.server_name),
             format!(
-                "Your Vox verification code is: {code}\n\nThis code expires in 10 minutes and can only be used once."
+                "Your Vekko verification code is: {code}\n\nThis code expires in 10 minutes and can only be used once."
             ),
         )
     };
@@ -273,7 +273,7 @@ async fn create_session_tokens(
     let expires_at =
         OffsetDateTime::now_utc() + Duration::days(state.config.auth.refresh_token_ttl_days);
     let safe_device = if device_name.trim().is_empty() {
-        String::from("Vox Desktop")
+        String::from("Vekko Chat")
     } else {
         device_name.trim().chars().take(64).collect()
     };
@@ -491,7 +491,7 @@ pub async fn verify_email(
     .fetch_one(pool)
     .await?;
 
-    let device_name = payload.device_name.as_deref().unwrap_or("Vox Desktop");
+    let device_name = payload.device_name.as_deref().unwrap_or("Vekko Chat");
     let tokens = create_session_tokens(&state, updated.into(), device_name).await?;
     Ok(Json(tokens))
 }
@@ -562,7 +562,7 @@ pub async fn login(
         return Err(AppError::EmailNotVerified);
     }
 
-    let device_name = payload.device_name.as_deref().unwrap_or("Vox Desktop");
+    let device_name = payload.device_name.as_deref().unwrap_or("Vekko Chat");
     let tokens = create_session_tokens(&state, user.into(), device_name).await?;
     Ok(Json(tokens))
 }
@@ -779,7 +779,7 @@ pub async fn reset_password(
             to: email,
             subject: format!("{} — Password Changed", state.config.server_name),
             body: String::from(
-                "Your Vox account password was recently changed and all active sessions were signed out.",
+                "Your Vekko account password was recently changed and all active sessions were signed out.",
             ),
         })
         .await;

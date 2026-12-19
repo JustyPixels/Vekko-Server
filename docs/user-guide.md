@@ -1,20 +1,20 @@
-# Vox User Guide (v0.1.0)
+# Vekko Chat User Guide (v0.1.0)
 
-Welcome to **Vox** — a fast, private, self-hosted-first desktop communication app built with Rust, Tauri v2, and React 19.
+Welcome to **Vekko Chat** — a fast, private, self-hosted-first desktop communication app built with Rust, Tauri v2, and React 19.
 
 ---
 
-## 1. Installing Vox on Windows
+## 1. Installing Vekko Chat on Windows
 
-Download either release artifact from [GitHub Releases](https://github.com/JustyPixels/Vox/releases/tag/v0.1.0):
+Download either release artifact from [GitHub Releases](https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.1.0):
 
-- **Windows Installer (`Vox_0.1.0_x64-setup.exe`):** Standard Windows NSIS installer with Start Menu shortcut and clean uninstaller.
-- **Portable Archive (`Vox_0.1.0_x64-portable.zip`):** Extract anywhere and run `vox-desktop.exe` directly — no installation required.
+- **Windows Installer (`Vekko-Chat_0.1.0_x64-setup.exe`):** Standard Windows NSIS installer with Start Menu shortcut and clean uninstaller.
+- **Portable Archive (`Vekko-Chat_0.1.0_x64-portable.zip`):** Extract anywhere and run `vekko-chat.exe` directly — no installation required.
 
 ### Verifying Your Download (SHA-256)
 In PowerShell:
 ```powershell
-Get-FileHash .\Vox_0.1.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Vekko-Chat_0.1.0_x64-setup.exe -Algorithm SHA256
 ```
 Compare the output against `SHA256SUMS.txt` from the release page.
 
@@ -22,15 +22,15 @@ Compare the output against `SHA256SUMS.txt` from the release page.
 
 ## 2. First-Startup Onboarding Wizard
 
-When you first open Vox, a 7-step resumable wizard guides you through setup:
+When you first open Vekko Chat, a 7-step resumable wizard guides you through setup:
 
-1. **Welcome:** Overview of Vox's self-hosted architecture.
-2. **Connect to a Vox Server:** Enter your community's server URL (e.g., `https://vox.example.com`; `http://127.0.0.1:8080` is permitted for local testing).
+1. **Welcome:** Overview of Vekko Chat's self-hosted architecture.
+2. **Connect to a Vekko Server:** Enter your community's server URL (e.g., `https://vekko.example.com`; `http://127.0.0.1:8080` is permitted for local testing).
 3. **Create Account or Sign In:** Register with email, username, and password, then verify your 6-digit email code (or sign in with an existing account).
 4. **Profile Setup:** Set your display name and optional custom status.
 5. **Permissions & Privacy:** Review notification, microphone, and camera defaults.
 6. **Audio Device Check:** Select your input/output devices, VAD or Push-to-Talk mode, and test microphone loopback.
-7. **Launch:** Enter the main Vox workspace. Your refresh token stays securely inside the **Windows Credential Manager** (OS Keyring).
+7. **Launch:** Enter the main Vekko Chat workspace. Your refresh token stays securely inside the **Windows Credential Manager** (OS Keyring).
 
 ---
 
@@ -45,7 +45,7 @@ When you first open Vox, a 7-step resumable wizard guides you through setup:
 
 ## 4. Voice Calls, Video & Screen Sharing
 
-Vox uses a **call-level hybrid media architecture**:
+Vekko Chat uses a **call-level hybrid media architecture**:
 
 - **1:1 & 2–3 Person Calls (P2P):** Powered by the Native Rust Media Engine (`cpal` + WebRTC + Opus + Coturn ICE/TURN).
 - **4+ Calls, Community Voice Channels, `Prefer SFU`, or 3-Party Screen Share:** Automatically routed through your server's **LiveKit SFU**.
@@ -65,6 +65,6 @@ Vox uses a **call-level hybrid media architecture**:
 
 ---
 
-## Support Vox
+## Support Vekko Chat
 
-Vox is 100% free, open-source (MIT), and telemetry-free. If Vox helps your community, consider supporting development on Ko-fi: [https://ko-fi.com/justypixels](https://ko-fi.com/justypixels).
+Vekko Chat is 100% free, open-source (MIT), and telemetry-free. If Vekko Chat helps your community, consider supporting development on Ko-fi: [https://ko-fi.com/justypixels](https://ko-fi.com/justypixels).

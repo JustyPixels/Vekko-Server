@@ -3,10 +3,10 @@ use axum::{
     http::{Request, StatusCode},
 };
 use tower::ServiceExt;
+use vekko_server::{ServerConfig, ServerState, routes::build_router};
 use vox_protocol::{
     ApiErrorCode, ApiErrorEnvelope, HealthResponse, ReadinessResponse, ServerInfoResponse,
 };
-use vox_server::{ServerConfig, ServerState, routes::build_router};
 
 #[tokio::test]
 async fn health_live_returns_ok_json_and_request_id() {
@@ -38,7 +38,7 @@ async fn health_live_returns_ok_json_and_request_id() {
         .expect("body should read");
     let payload: HealthResponse = serde_json::from_slice(&bytes).expect("valid HealthResponse");
     assert_eq!(payload.status, "ok");
-    assert_eq!(payload.service, "vox-server");
+    assert_eq!(payload.service, "vekko-server");
     assert_eq!(payload.protocol_version, 1);
 }
 

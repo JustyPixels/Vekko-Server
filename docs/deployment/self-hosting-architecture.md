@@ -6,7 +6,7 @@
 
 ## 1. Deployment Philosophy (§7)
 
-Vox is **100% self-hostable** with zero dependency on Vox-operated infrastructure. A single community or individual can run the complete stack on a standard Linux VPS (e.g., 2 vCPU, 4 GB RAM for small-to-medium communities) using **Docker Compose**.
+Vekko Chat is **100% self-hostable** with zero dependency on Vekko Chat-operated infrastructure. A single community or individual can run the complete stack on a standard Linux VPS (e.g., 2 vCPU, 4 GB RAM for small-to-medium communities) using **Docker Compose**.
 
 ---
 

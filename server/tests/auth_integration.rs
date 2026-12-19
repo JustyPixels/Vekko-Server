@@ -7,16 +7,16 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
-use vox_protocol::{
-    ApiErrorCode, ApiErrorEnvelope, AuthTokensResponse, RegisterResponse, SessionSummary,
-    SmtpTestResponse, UserProfile, new_id,
-};
-use vox_server::{
+use vekko_server::{
     ServerConfig, ServerState,
     config::AuthConfig,
     db,
     email::{CapturingEmailSender, EmailTransport},
     routes::build_router,
+};
+use vox_protocol::{
+    ApiErrorCode, ApiErrorEnvelope, AuthTokensResponse, RegisterResponse, SessionSummary,
+    SmtpTestResponse, UserProfile, new_id,
 };
 
 async fn setup_test_app() -> Option<(Router, PgPool, CapturingEmailSender)> {

@@ -1,17 +1,20 @@
-> **Experimental 0.4.5-experimental.1** · Pair both experimental branches. Group calls require the embedded str0m server. See the [reliability review and setup guide](docs/development/experimental-reliability.md). Release links below refer to stable builds.
-
 <div align="center">
-  <img src="docs/assets/vox-logo.svg" alt="Vox Server Logo" width="96" height="96" />
-  <h1>Vox Server</h1>
-  <p><strong>Self-hosted modular Rust backend for Vox (Axum, PostgreSQL 17, embedded str0m SFU, Coturn, Caddy).</strong></p>
+  <img src="docs/assets/vekko-logo.svg" alt="Vekko Server Logo" width="96" height="96" />
+  <h1>Vekko-Server</h1>
+  <p><strong>Self-hosted modular Rust backend for Vekko Chat (Axum, PostgreSQL 17, embedded str0m SFU, Coturn, Caddy).</strong></p>
   <p>
-    <a href="https://justypixels.github.io/Vox/"><img src="https://img.shields.io/badge/Website-justypixels.github.io%2FVox-494cd1?style=for-the-badge" alt="Website" /></a>
-    <a href="https://github.com/JustyPixels/Vox"><img src="https://img.shields.io/badge/Desktop_Client-JustyPixels%2FVox-0f172a?style=for-the-badge&logo=github" alt="Vox Desktop" /></a>
-    <a href="https://github.com/JustyPixels/Vox-Server/releases/tag/v0.4.0"><img src="https://img.shields.io/badge/Release-v0.4.0-494cd1?style=for-the-badge" alt="Release v0.4.0" /></a>
+    <a href="https://justypixels.github.io/Vekko-Chat/"><img src="https://img.shields.io/badge/Website-justypixels.github.io%2FVekko--Chat-494cd1?style=for-the-badge" alt="Website" /></a>
+    <a href="https://github.com/JustyPixels/Vekko-Chat"><img src="https://img.shields.io/badge/Desktop_Client-JustyPixels%2FVekko--Chat-0f172a?style=for-the-badge&logo=github" alt="Vekko Chat" /></a>
+    <a href="https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6-experimental.1"><img src="https://img.shields.io/badge/Release-v0.4.6--experimental.1-494cd1?style=for-the-badge" alt="Release v0.4.6-experimental.1" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-494cd1?style=for-the-badge" alt="MIT License" /></a>
     <a href="https://ko-fi.com/justypixels"><img src="https://img.shields.io/badge/Support-Ko--fi-ff5e5b?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi" /></a>
   </p>
 </div>
+
+## The Rebranding update
+
+[Download 0.4.6-experimental.1](https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6-experimental.1) for Windows x64 or use the matching server source bundle. This experimental build uses the embedded str0m SFU. Install experimental builds manually. The app appears as **Vekko Chat** in Windows and **Vekko** inside the client. Existing profile IDs, server configuration keys and storage paths remain compatible. Close the previous client before installing and refresh pinned shortcuts.
+
 
 <hr />
 
@@ -27,15 +30,15 @@ Choose from **5 built-in deployment modes** — generates strong secrets, `.env`
 
 ### Linux / macOS
 ```bash
-git clone --branch experimental https://github.com/JustyPixels/Vox-Server.git
-cd Vox-Server/infrastructure/docker
+git clone --branch experimental https://github.com/JustyPixels/Vekko-Server.git
+cd Vekko-Server/infrastructure/docker
 chmod +x setup.sh && ./setup.sh
 ```
 
 ### Windows (PowerShell or Command Prompt)
 ```powershell
-git clone --branch experimental https://github.com/JustyPixels/Vox-Server.git
-cd Vox-Server\infrastructure\docker
+git clone --branch experimental https://github.com/JustyPixels/Vekko-Server.git
+cd Vekko-Server\infrastructure\docker
 .\setup.ps1
 # Or from CMD / double-click:
 setup.cmd
@@ -52,7 +55,7 @@ setup.cmd
 ---
 
 <div align="center">
-  <p>Need the Windows desktop client? Head to <a href="https://github.com/JustyPixels/Vox"><strong>JustyPixels/Vox</strong></a>.</p>
+  <p>Need the Windows desktop client? Head to <a href="https://github.com/JustyPixels/Vekko-Chat"><strong>JustyPixels/Vekko-Chat</strong></a>.</p>
   <a href="https://ko-fi.com/justypixels">
     <img src="https://img.shields.io/badge/Support_on-Ko--fi-ff5e5b?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi" />
   </a>

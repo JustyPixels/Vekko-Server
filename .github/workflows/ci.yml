@@ -1,4 +1,4 @@
-name: Vox Server CI
+name: Vekko Server CI
 
 on:
   push:

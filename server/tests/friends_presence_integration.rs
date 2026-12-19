@@ -16,16 +16,16 @@ use tokio_tungstenite::{
     },
 };
 use tower::ServiceExt;
-use vox_protocol::{
-    AuthTokensResponse, FriendsOverviewResponse, GatewayClientFrame, GatewayServerEvent,
-    GatewayServerFrame, PresenceUpdateData, SendFriendRequestResponse, new_id,
-};
-use vox_server::{
+use vekko_server::{
     ServerConfig, ServerState,
     config::AuthConfig,
     db,
     email::{CapturingEmailSender, EmailTransport},
     routes::build_router,
+};
+use vox_protocol::{
+    AuthTokensResponse, FriendsOverviewResponse, GatewayClientFrame, GatewayServerEvent,
+    GatewayServerFrame, PresenceUpdateData, SendFriendRequestResponse, new_id,
 };
 
 async fn setup_app() -> Option<(Router, CapturingEmailSender)> {

@@ -8,12 +8,12 @@ use str0m::{
     net::{Protocol, Receive},
 };
 use uuid::Uuid;
-use vox_sfu::{PeerCapabilities, SfuEngineAction, SfuRoomManager, VoxSfuConfig};
+use vox_sfu::{PeerCapabilities, SfuEngineAction, SfuRoomManager, VekkoSfuConfig};
 
 #[tokio::test]
 async fn twelve_peer_multi_room_soak_handshake_and_teardown() {
     let sfu_addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 7884);
-    let sfu = SfuRoomManager::new(VoxSfuConfig::default());
+    let sfu = SfuRoomManager::new(VekkoSfuConfig::default());
 
     let mut clients: Vec<(String, Uuid, SocketAddr, Rtc)> = Vec::new();
     for room_idx in 0..2 {

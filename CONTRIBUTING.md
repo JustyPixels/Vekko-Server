@@ -1,6 +1,6 @@
-# Contributing to Vox
+# Contributing to Vekko Chat
 
-Thank you for helping improve **Vox**! Vox is an open-source, self-hosted-first communication platform built with Rust, Tauri v2, React 19, PostgreSQL, LiveKit, and Coturn.
+Thank you for helping improve **Vekko Chat**! Vekko Chat is an open-source, self-hosted-first communication platform built with Rust, Tauri v2, React 19, PostgreSQL, LiveKit, and Coturn.
 
 If you'd like to support ongoing development, you can also back the project on Ko-fi: [https://ko-fi.com/justypixels](https://ko-fi.com/justypixels).
 
@@ -8,16 +8,16 @@ If you'd like to support ongoing development, you can also back the project on K
 
 ## Repositories
 
-- **Desktop Client & Website:** [`JustyPixels/Vox`](https://github.com/JustyPixels/Vox)
-- **Self-Hosted Server & Docker Stack:** [`JustyPixels/Vox-Server`](https://github.com/JustyPixels/Vox-Server)
+- **Desktop Client & Website:** [`JustyPixels/Vekko-Chat`](https://github.com/JustyPixels/Vekko-Chat)
+- **Self-Hosted Server & Docker Stack:** [`JustyPixels/Vekko-Server`](https://github.com/JustyPixels/Vekko-Server)
 
 ---
 
 ## Prerequisites
 
 - **Rust:** `1.85+` (`rustfmt` and `clippy` installed via `rustup component add rustfmt clippy`)
-- **Node.js & pnpm:** Node `22+` and `pnpm 10+` (for `JustyPixels/Vox`)
-- **Docker / PostgreSQL 17:** Required to run `vox-server` integration tests (in `JustyPixels/Vox-Server`)
+- **Node.js & pnpm:** Node `22+` and `pnpm 10+` (for `JustyPixels/Vekko-Chat`)
+- **Docker / PostgreSQL 17:** Required to run `vox-server` integration tests (in `JustyPixels/Vekko-Server`)
 
 ---
 
@@ -25,7 +25,7 @@ If you'd like to support ongoing development, you can also back the project on K
 
 Before opening a pull request, please ensure all checks pass cleanly:
 
-### Desktop (`JustyPixels/Vox`)
+### Desktop (`JustyPixels/Vekko-Chat`)
 ```bash
 pnpm install
 pnpm format:check
@@ -38,7 +38,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-### Server (`JustyPixels/Vox-Server`)
+### Server (`JustyPixels/Vekko-Server`)
 ```bash
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
@@ -59,6 +59,6 @@ cargo test --workspace
 
 ## Pull Request Process
 
-1. Fork the target repository (`Vox` or `Vox-Server`) and create a descriptive branch (`feat/...`, `fix/...`, `docs/...`).
+1. Fork the target repository (`Vekko Chat` or `Vekko-Server`) and create a descriptive branch (`feat/...`, `fix/...`, `docs/...`).
 2. Keep commits focused and well-tested.
 3. Reference any related issue and summarize what was tested in your PR description.

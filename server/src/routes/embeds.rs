@@ -150,7 +150,7 @@ async fn fetch_validated(
         let client = reqwest::Client::builder()
             .timeout(REQUEST_TIMEOUT)
             .redirect(reqwest::redirect::Policy::none())
-            .user_agent("VoxBot/0.3 (+https://github.com/JustyPixels/Vox)")
+            .user_agent("VekkoBot/0.3 (+https://github.com/JustyPixels/Vekko-Chat)")
             .resolve_to_addrs(&host, &addrs)
             .build()
             .map_err(|e| AppError::Internal(format!("HTTP client build error: {e}")))?;
@@ -460,20 +460,23 @@ mod tests {
         let html = r#"
             <html><head>
               <title>Fallback Title</title>
-              <meta property="og:site_name" content="Vox Docs" />
+              <meta property="og:site_name" content="Vekko Docs" />
               <meta property="og:title" content="Self-Hosting &amp; Setup" />
-              <meta property="og:description" content="Deploy Vox with Docker." />
+              <meta property="og:description" content="Deploy Vekko with Docker." />
               <meta property="og:image" content="/assets/og.png" />
             </head></html>
         "#;
-        let base = reqwest::Url::parse("https://vox.example.com/guide").expect("url");
+        let base = reqwest::Url::parse("https://vekko.example.com/guide").expect("url");
         let dto = extract_og_metadata(html, &base);
-        assert_eq!(dto.site_name.as_deref(), Some("Vox Docs"));
+        assert_eq!(dto.site_name.as_deref(), Some("Vekko Docs"));
         assert_eq!(dto.title.as_deref(), Some("Self-Hosting & Setup"));
-        assert_eq!(dto.description.as_deref(), Some("Deploy Vox with Docker."));
+        assert_eq!(
+            dto.description.as_deref(),
+            Some("Deploy Vekko with Docker.")
+        );
         assert_eq!(
             dto.image_url.as_deref(),
-            Some("https://vox.example.com/assets/og.png")
+            Some("https://vekko.example.com/assets/og.png")
         );
     }
 }

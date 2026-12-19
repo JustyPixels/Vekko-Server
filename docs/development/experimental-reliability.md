@@ -1,4 +1,4 @@
-# Experimental Vox reliability review · 0.4.5-experimental.3
+# Experimental Vekko Chat reliability review · 0.4.5-experimental.3
 
 ## Video latency and speech indicators · experimental.3
 
@@ -64,7 +64,7 @@ Back up PostgreSQL and attachments before upgrading. Apply the bundled migration
 
 Use the paired server with the experimental desktop. The isolated stack publishes HTTPS on 8444. Select a trusted hostname and certificate for the test clients. Configure SMTP or a test mailbox separately if registration requires email. The isolated stack does not include Coturn. Test TURN separately on restrictive networks.
 
-From the desktop checkout, run PowerShell 7 with sibling directories Vox and Vox-Server.
+From the desktop checkout, run PowerShell 7 with sibling directories Vekko Chat and Vekko-Server.
 
     ./scripts/build-release.ps1 -SelfHostOnly
     pnpm format:check

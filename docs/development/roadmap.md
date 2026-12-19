@@ -1,4 +1,8 @@
-# Vox Development Roadmap
+# Vekko Chat Development Roadmap
+
+## The Rebranding update · 0.4.6-experimental.1
+
+The Windows app and site use Vekko Chat. In-app labels use Vekko. Both release channels share the mascot and retain distinct application IDs.
 
 ## Video latency and speech indicators · experimental.3
 
@@ -23,7 +27,7 @@ Experimental screen sharing uses separate WebRTC senders for voice, camera, tab 
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **0** | **Research & Architecture** | **Complete** | — | P0 | Research docs, ADRs, system/network/media/DB/API design, threat model, roadmap |
 | **1** | **Project Foundation** | **Complete** | Phase 0 | P0 | Cargo + pnpm workspace, Tauri v2 shell, React + Tailwind v4, lint/fmt/test/CI, `tracing` |
-| **2** | **UI Foundation** | **Complete** | Phase 1 | P0 | Vox design system, main Discord-inspired layout, reusable primitives, settings shell |
+| **2** | **UI Foundation** | **Complete** | Phase 1 | P0 | Vekko Chat design system, main Discord-inspired layout, reusable primitives, settings shell |
 | **3** | **Server Foundation** | **Complete** | Phase 1 | P0 | `vox-server` Axum skeleton, PostgreSQL + `sqlx` migrations, Docker Compose, health checks |
 | **4** | **Authentication & Onboarding** | **Complete** | Phase 2, 3 | P0 | First-startup wizard, register, email verification (`lettre`), Argon2id, sessions, keyring, recovery |
 | **5** | **Communities & Permissions** | **Complete** | Phase 4 | P0 | Communities, text/voice channels, 64-bit RBAC roles & overwrites, invites |

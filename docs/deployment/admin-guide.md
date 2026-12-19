@@ -1,13 +1,13 @@
-# Vox Server Administrator Guide (v0.1.0)
+# Vekko Server Administrator Guide (v0.1.0)
 
-This guide covers deploying and operating a self-hosted **Vox Server** stack (`vox-server`, PostgreSQL 17, LiveKit SFU, Coturn STUN/TURN, and Caddy TLS reverse proxy) on a Linux VPS.
+This guide covers deploying and operating a self-hosted **Vekko Server** stack (`vox-server`, PostgreSQL 17, LiveKit SFU, Coturn STUN/TURN, and Caddy TLS reverse proxy) on a Linux VPS.
 
 ---
 
 ## 1. Prerequisites & VPS Sizing
 
 - **Small–Medium Community (up to ~100 concurrent users):** 2 vCPU, 4 GB RAM, 25+ GB SSD, Ubuntu 24.04 LTS or Debian 12.
-- **Software:** Docker Engine 26+ with Docker Compose v2 (`docker compose version`), `openssl`, and a domain name (e.g., `vox.example.com`) with an `A` / `AAAA` DNS record pointing to your server's public IP.
+- **Software:** Docker Engine 26+ with Docker Compose v2 (`docker compose version`), `openssl`, and a domain name (e.g., `vekko.example.com`) with an `A` / `AAAA` DNS record pointing to your server's public IP.
 
 ---
 
@@ -40,15 +40,15 @@ Both Linux and Windows include an interactive setup wizard that generates strong
 
 ### Linux / macOS
 ```bash
-git clone https://github.com/JustyPixels/Vox-Server.git
-cd Vox-Server/infrastructure/docker
+git clone https://github.com/JustyPixels/Vekko-Server.git
+cd Vekko-Server/infrastructure/docker
 chmod +x setup.sh && ./setup.sh
 ```
 
 ### Windows (PowerShell or Command Prompt)
 ```powershell
-git clone https://github.com/JustyPixels/Vox-Server.git
-cd Vox-Server\infrastructure\docker
+git clone https://github.com/JustyPixels/Vekko-Server.git
+cd Vekko-Server\infrastructure\docker
 .\setup.ps1
 # Or double-click / run from CMD:
 setup.cmd
@@ -58,10 +58,10 @@ setup.cmd
 
 ## 4. Manual Quick Deployment with Docker Compose
 
-1. Clone or unpack the release bundle from [`JustyPixels/Vox-Server`](https://github.com/JustyPixels/Vox-Server):
+1. Clone or unpack the release bundle from [`JustyPixels/Vekko-Server`](https://github.com/JustyPixels/Vekko-Server):
    ```bash
-   git clone https://github.com/JustyPixels/Vox-Server.git
-   cd Vox-Server/infrastructure/docker
+   git clone https://github.com/JustyPixels/Vekko-Server.git
+   cd Vekko-Server/infrastructure/docker
    cp .env.example .env
    chmod 600 .env
    ```
@@ -82,13 +82,13 @@ setup.cmd
 
 5. Verify health:
    ```bash
-   curl -fsS https://vox.example.com/health/ready
+   curl -fsS https://vekko.example.com/health/ready
    ```
    You should see `status: "ok"` with `database` and `livekit` checks passing.
 
 ---
 
-## 4. Upgrading Vox Server
+## 4. Upgrading Vekko Server
 
 1. Back up PostgreSQL and attachments (see [backup-restore-guide.md](backup-restore-guide.md)).
 2. Pull the latest release tag:

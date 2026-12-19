@@ -17,18 +17,18 @@ use tokio_tungstenite::{
     },
 };
 use tower::ServiceExt;
-use vox_protocol::{
-    AuthTokensResponse, CallIdData, CallInviteData, CommunityDetails, GatewayClientFrame,
-    GatewayServerEvent, GatewayServerFrame, InviteDto, Permissions, Redacted, RoleDto,
-    SfuTokenResponse, VoiceChannelStateDto, new_id,
-};
-use vox_server::{
+use vekko_server::{
     ServerConfig, ServerState,
     config::{AuthConfig, LiveKitConfig, TurnConfig},
     db,
     email::{CapturingEmailSender, EmailTransport},
     livekit::LiveKitClaims,
     routes::build_router,
+};
+use vox_protocol::{
+    AuthTokensResponse, CallIdData, CallInviteData, CommunityDetails, GatewayClientFrame,
+    GatewayServerEvent, GatewayServerFrame, InviteDto, Permissions, Redacted, RoleDto,
+    SfuTokenResponse, VoiceChannelStateDto, new_id,
 };
 
 async fn setup_app() -> Option<(Router, CapturingEmailSender)> {
@@ -49,7 +49,7 @@ async fn setup_app() -> Option<(Router, CapturingEmailSender)> {
             p2p_allowed: true,
             ..TurnConfig::default()
         },
-        sfu: vox_server::config::SfuConfig {
+        sfu: vekko_server::config::SfuConfig {
             backend: vox_protocol::SfuBackendKind::Livekit,
             ..Default::default()
         },
