@@ -3,7 +3,7 @@
 Protect your community's data by backing up three components:
 1. **PostgreSQL 17 database** (`vox_pgdata`)
 2. **Uploaded attachments** (`vox_attachments` at `/data/attachments`)
-3. **Configuration & secrets** (`infrastructure/docker/.env` and `livekit/livekit.yaml`)
+3. **Configuration & secrets** (`infrastructure/docker/.env`)
 
 ---
 
@@ -23,9 +23,8 @@ docker compose exec -T postgres pg_dump -U "${POSTGRES_USER:-vox}" -d "${POSTGRE
 docker run --rm -v docker_vox_attachments:/data:ro -v "$BACKUP_DIR":/backup alpine \
   tar -czf /backup/attachments.tar.gz -C /data .
 
-# 3. Copy .env & LiveKit config (store encrypted off-site!)
+# 3. Copy .env (store encrypted off-site!)
 cp .env "$BACKUP_DIR/env.backup"
-cp livekit/livekit.yaml "$BACKUP_DIR/livekit.yaml"
 chmod 600 "$BACKUP_DIR/env.backup"
 ```
 

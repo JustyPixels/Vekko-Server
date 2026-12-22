@@ -1,5 +1,9 @@
 # Vekko Chat Milestones & Acceptance Criteria
 
+## Embedded media and Windows call reliability · 0.4.6-experimental.2
+
+Check both directions of audio and video, the screen picker, reconnect and taskbar controls. Verify generated Compose ports, migration and backup restoration before a stable release. See [upgrade steps](../deployment/str0m-upgrade.md).
+
 ## The Rebranding update · 0.4.6-experimental.1
 
 Verify the taskbar title, launcher, updater URL, portable executable and server bundle. Check the website navigation on desktop and mobile. Preserve existing keyring, local database and protocol identifiers.

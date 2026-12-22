@@ -14,24 +14,18 @@ use vox_protocol::{
 };
 use vox_sfu::{PeerCapabilities, SfuRoomManager};
 
-use crate::{
-    config::{LiveKitConfig, SfuConfig},
-    gateway::GatewayHub,
-    livekit::mint_room_token,
-};
+use crate::{config::SfuConfig, gateway::GatewayHub};
 
 pub struct SfuUpgradeContext<'a> {
-    pub livekit: &'a LiveKitConfig,
     pub sfu_config: &'a SfuConfig,
     pub sfu: &'a Arc<SfuRoomManager>,
     pub local_candidate: Option<SocketAddr>,
-    pub public_url: Option<&'a str>,
 }
 
 impl<'a> SfuUpgradeContext<'a> {
     #[must_use]
     pub fn is_sfu_available(&self) -> bool {
-        self.sfu_config.backend == SfuBackendKind::VoxStr0m || self.livekit.is_enabled()
+        self.sfu_config.backend == SfuBackendKind::VoxStr0m
     }
 }
 
@@ -500,64 +494,30 @@ impl CallSignalingManager {
         dto: &CallSessionDto,
     ) {
         let room_name = format!("call_{}", dto.call_id);
-        match sfu_ctx.sfu_config.backend {
-            SfuBackendKind::VoxStr0m => {
-                let url = sfu_ctx
-                    .public_url
-                    .map(str::to_string)
-                    .unwrap_or_else(|| String::from("vox-str0m://embedded"));
-                for p in &dto.participants {
-                    if sfu_ctx
-                        .sfu
-                        .join_peer(
-                            &room_name,
-                            p.user_id,
-                            p.display_name.clone(),
-                            PeerCapabilities::default(),
-                            sfu_ctx.local_candidate,
-                        )
-                        .await
-                        .is_ok()
-                    {
-                        gateway
-                            .publish_to_users(
-                                &[p.user_id],
-                                GatewayServerEvent::CallUpgradeToSfu {
-                                    call: Box::new(dto.clone()),
-                                    livekit_url: url.clone(),
-                                    room_name: room_name.clone(),
-                                    token: format!("vox-sfu:{}", p.user_id),
-                                    sfu_backend: SfuBackendKind::VoxStr0m,
-                                },
-                            )
-                            .await;
-                    }
-                }
-            }
-            SfuBackendKind::Livekit => {
-                for p in &dto.participants {
-                    if let Ok((lk_url, token)) = mint_room_token(
-                        sfu_ctx.livekit,
-                        p.user_id,
-                        &p.display_name,
-                        &room_name,
-                        true,
-                        true,
-                    ) {
-                        gateway
-                            .publish_to_users(
-                                &[p.user_id],
-                                GatewayServerEvent::CallUpgradeToSfu {
-                                    call: Box::new(dto.clone()),
-                                    livekit_url: lk_url,
-                                    room_name: room_name.clone(),
-                                    token,
-                                    sfu_backend: SfuBackendKind::Livekit,
-                                },
-                            )
-                            .await;
-                    }
-                }
+        for p in &dto.participants {
+            if sfu_ctx
+                .sfu
+                .join_peer(
+                    &room_name,
+                    p.user_id,
+                    p.display_name.clone(),
+                    PeerCapabilities::default(),
+                    sfu_ctx.local_candidate,
+                )
+                .await
+                .is_ok()
+            {
+                gateway
+                    .publish_to_users(
+                        &[p.user_id],
+                        GatewayServerEvent::CallUpgradeToSfu {
+                            call: Box::new(dto.clone()),
+                            room_name: room_name.clone(),
+                            token: format!("vox-sfu:{}", p.user_id),
+                            sfu_backend: SfuBackendKind::VoxStr0m,
+                        },
+                    )
+                    .await;
             }
         }
     }

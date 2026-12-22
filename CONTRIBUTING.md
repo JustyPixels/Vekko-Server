@@ -1,6 +1,6 @@
 # Contributing to Vekko Chat
 
-Thank you for helping improve **Vekko Chat**! Vekko Chat is an open-source, self-hosted-first communication platform built with Rust, Tauri v2, React 19, PostgreSQL, LiveKit, and Coturn.
+Thank you for helping improve **Vekko Chat**! Vekko Chat is an open-source, self-hosted-first communication platform built with Rust, Tauri v2, React 19, PostgreSQL, embedded str0m, and Coturn.
 
 If you'd like to support ongoing development, you can also back the project on Ko-fi: [https://ko-fi.com/justypixels](https://ko-fi.com/justypixels).
 
@@ -50,7 +50,7 @@ cargo test --workspace
 
 ## Engineering Rules
 
-1. **No hardcoded secrets** and **no sensitive data in logs** (passwords, verification codes, refresh tokens, JWTs, TURN/LiveKit secrets, or message contents).
+1. **No hardcoded secrets** and **no sensitive data in logs** (passwords, verification codes, refresh tokens, JWTs, TURN secrets, or message contents).
 2. **No `.unwrap()` or `.expect()` in production runtime/request paths** — use typed `Result` error handling.
 3. **Server-authoritative security** — never trust client-side permission checks alone.
 4. **Zero default telemetry** — never add analytics, crash-reporting SaaS, or mandatory cloud dependencies.

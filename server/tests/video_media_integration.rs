@@ -3,7 +3,6 @@ use axum::{
     body::{Body, to_bytes},
     http::{Method, Request, StatusCode},
 };
-use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use futures_util::{SinkExt, StreamExt};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -19,10 +18,9 @@ use tokio_tungstenite::{
 use tower::ServiceExt;
 use vekko_server::{
     ServerConfig, ServerState,
-    config::{AuthConfig, LiveKitConfig, TurnConfig},
+    config::{AuthConfig, TurnConfig},
     db,
     email::{CapturingEmailSender, EmailTransport},
-    livekit::LiveKitClaims,
     routes::build_router,
 };
 use vox_protocol::{
@@ -48,18 +46,6 @@ async fn setup_app() -> Option<(Router, CapturingEmailSender)> {
         turn: TurnConfig {
             p2p_allowed: true,
             ..TurnConfig::default()
-        },
-        sfu: vekko_server::config::SfuConfig {
-            backend: vox_protocol::SfuBackendKind::Livekit,
-            ..Default::default()
-        },
-        livekit: LiveKitConfig {
-            url: Some(String::from("ws://127.0.0.1:7880")),
-            api_key: Some(String::from("devkey")),
-            api_secret: Some(Redacted::new(String::from(
-                "dev_livekit_secret_change_in_prod",
-            ))),
-            token_ttl_secs: 3600,
         },
         ..ServerConfig::default()
     };
@@ -302,14 +288,7 @@ async fn voice_channel_token_enforces_camera_and_screen_share_rbac() {
     assert!(bob_tok.can_publish);
     assert!(!bob_tok.can_publish_video);
     assert!(!bob_tok.can_share_screen);
-
-    let payload = bob_tok.token.split('.').nth(1).expect("jwt payload");
-    let claims: LiveKitClaims =
-        serde_json::from_slice(&URL_SAFE_NO_PAD.decode(payload).expect("b64")).expect("claims");
-    assert_eq!(
-        claims.video.can_publish_sources,
-        Some(vec!["microphone".to_string()])
-    );
+    assert_eq!(bob_tok.sfu_backend, vox_protocol::SfuBackendKind::VoxStr0m);
 
     // Owner Alice still has camera + screen share
     let (st, alice_tok_val) = json_req(
@@ -327,7 +306,7 @@ async fn voice_channel_token_enforces_camera_and_screen_share_rbac() {
 }
 
 #[tokio::test]
-async fn prefer_sfu_call_and_three_party_screen_share_upgrade_to_livekit() {
+async fn prefer_sfu_call_and_three_party_screen_share_upgrade_to_str0m() {
     let Some((app, capturer)) = setup_app().await else {
         return;
     };
@@ -382,7 +361,7 @@ async fn prefer_sfu_call_and_three_party_screen_share_upgrade_to_livekit() {
     let mut ws_b = connect_ws(addr, &bob.access_token).await;
     let mut ws_c = connect_ws(addr, &carol.access_token).await;
 
-    // 1) Prefer SFU 1:1 call upgrades immediately to LiveKit SFU when accepted
+    // 1) Prefer SFU 1:1 call upgrades immediately to str0m SFU when accepted
     let invite_1 = GatewayClientFrame::CallInvite {
         d: CallInviteData {
             channel_id: dm_id,

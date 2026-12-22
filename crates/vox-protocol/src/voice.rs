@@ -212,9 +212,10 @@ impl Default for VoiceDiagnosticsDto {
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum SfuBackendKind {
-    #[default]
-    Livekit,
     VoxStr0m,
+    #[default]
+    #[serde(other)]
+    Unknown,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -298,7 +299,6 @@ pub enum SfuSignalMessage {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SfuTokenResponse {
-    pub livekit_url: String,
     pub room_name: String,
     pub token: String,
     pub ttl_seconds: u64,

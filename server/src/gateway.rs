@@ -556,11 +556,9 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
                                 .await;
                             let local_candidate = state.sfu_local_candidate().await;
                             let sfu_ctx = SfuUpgradeContext {
-                                livekit: &state.config.livekit,
                                 sfu_config: &state.config.sfu,
                                 sfu: &state.sfu,
                                 local_candidate,
-                                public_url: state.config.public_url.as_deref(),
                             };
                             state
                                 .calls
@@ -601,11 +599,9 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
                         }
                         let local_candidate = state.sfu_local_candidate().await;
                         let sfu_ctx = SfuUpgradeContext {
-                            livekit: &state.config.livekit,
                             sfu_config: &state.config.sfu,
                             sfu: &state.sfu,
                             local_candidate,
-                            public_url: state.config.public_url.as_deref(),
                         };
                         state
                             .calls

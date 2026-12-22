@@ -6,14 +6,13 @@ use axum::{
 };
 use uuid::Uuid;
 use vox_protocol::{
-    Permissions, SfuBackendKind, SfuTokenResponse, VoiceChannelParticipantDto, VoiceChannelStateDto,
+    Permissions, SfuTokenResponse, VoiceChannelParticipantDto, VoiceChannelStateDto,
 };
 use vox_sfu::PeerCapabilities;
 
 use crate::{
     auth::extractor::AuthenticatedUser,
     error::AppError,
-    livekit::{mint_room_token, mint_room_token_with_sources},
     rbac::{evaluate_channel_permissions, evaluate_community_permissions},
     state::ServerState,
 };
@@ -84,45 +83,23 @@ pub async fn mint_voice_channel_token(
             .await?;
 
     let room_name = format!("voice_{channel_id}");
-    let (livekit_url, token) = match state.config.sfu.backend {
-        SfuBackendKind::Livekit => mint_room_token_with_sources(
-            &state.config.livekit,
-            user.user_id,
-            &display_name,
+    let local_candidate = state.sfu_local_candidate().await;
+    state
+        .sfu
+        .join_peer(
             &room_name,
-            can_publish_audio,
-            can_publish_video,
-            can_share_screen,
-            can_subscribe,
-        )?,
-        SfuBackendKind::VoxStr0m => {
-            let local_candidate = state.sfu_local_candidate().await;
-            state
-                .sfu
-                .join_peer(
-                    &room_name,
-                    user.user_id,
-                    display_name.clone(),
-                    PeerCapabilities {
-                        can_publish_audio,
-                        can_publish_video,
-                        can_share_screen,
-                        can_subscribe,
-                    },
-                    local_candidate,
-                )
-                .await
-                .map_err(|e| AppError::Internal(format!("Vekko SFU join failed: {e}")))?;
-            (
-                state
-                    .config
-                    .public_url
-                    .clone()
-                    .unwrap_or_else(|| String::from("vox-str0m://embedded")),
-                format!("vox-sfu:{}", user.user_id),
-            )
-        }
-    };
+            user.user_id,
+            display_name.clone(),
+            PeerCapabilities {
+                can_publish_audio,
+                can_publish_video,
+                can_share_screen,
+                can_subscribe,
+            },
+            local_candidate,
+        )
+        .await
+        .map_err(|e| AppError::Internal(format!("Vekko SFU join failed: {e}")))?;
 
     state
         .calls
@@ -150,10 +127,9 @@ pub async fn mint_voice_channel_token(
         .await;
 
     Ok(Json(SfuTokenResponse {
-        livekit_url,
         room_name,
-        token,
-        ttl_seconds: state.config.livekit.token_ttl_secs,
+        token: format!("vox-sfu:{}", user.user_id),
+        ttl_seconds: 3600,
         can_publish,
         can_subscribe,
         can_publish_video,
@@ -204,44 +180,23 @@ pub async fn mint_call_sfu_token(
         .await?;
 
     let room_name = format!("call_{call_id}");
-    let (livekit_url, token) = match state.config.sfu.backend {
-        SfuBackendKind::Livekit => mint_room_token(
-            &state.config.livekit,
-            user.user_id,
-            &display_name,
+    let local_candidate = state.sfu_local_candidate().await;
+    state
+        .sfu
+        .join_peer(
             &room_name,
-            true,
-            true,
-        )?,
-        SfuBackendKind::VoxStr0m => {
-            let local_candidate = state.sfu_local_candidate().await;
-            state
-                .sfu
-                .join_peer(
-                    &room_name,
-                    user.user_id,
-                    display_name.clone(),
-                    PeerCapabilities::default(),
-                    local_candidate,
-                )
-                .await
-                .map_err(|e| AppError::Internal(format!("Vekko SFU join failed: {e}")))?;
-            (
-                state
-                    .config
-                    .public_url
-                    .clone()
-                    .unwrap_or_else(|| String::from("vox-str0m://embedded")),
-                format!("vox-sfu:{}", user.user_id),
-            )
-        }
-    };
+            user.user_id,
+            display_name.clone(),
+            PeerCapabilities::default(),
+            local_candidate,
+        )
+        .await
+        .map_err(|e| AppError::Internal(format!("Vekko SFU join failed: {e}")))?;
 
     Ok(Json(SfuTokenResponse {
-        livekit_url,
         room_name,
-        token,
-        ttl_seconds: state.config.livekit.token_ttl_secs,
+        token: format!("vox-sfu:{}", user.user_id),
+        ttl_seconds: 3600,
         can_publish: true,
         can_subscribe: true,
         can_publish_video: true,

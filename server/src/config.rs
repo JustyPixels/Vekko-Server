@@ -25,6 +25,10 @@ pub enum ConfigError {
     },
     #[error("invalid VOX_LOG_FORMAT '{0}' (expected 'pretty' or 'json')")]
     InvalidLogFormat(String),
+    #[error(
+        "Unsupported VOX_SFU_BACKEND. Set vox_str0m and expose the SFU UDP port, or remove the obsolete setting."
+    )]
+    UnsupportedSfu,
     #[error("invalid VOX_SMTP_ENCRYPTION '{0}' (expected 'starttls', 'tls', or 'none')")]
     InvalidSmtpEncryption(String),
     #[error("invalid base64 32-byte seed for VOX_JWT_ED25519_SEED")]
@@ -127,40 +131,6 @@ impl Default for TurnConfig {
 }
 
 #[derive(Debug, Clone)]
-pub struct LiveKitConfig {
-    pub url: Option<String>,
-    pub api_key: Option<String>,
-    pub api_secret: Option<Redacted<String>>,
-    pub token_ttl_secs: u64,
-}
-
-impl Default for LiveKitConfig {
-    fn default() -> Self {
-        Self {
-            url: None,
-            api_key: None,
-            api_secret: None,
-            token_ttl_secs: 3600,
-        }
-    }
-}
-
-impl LiveKitConfig {
-    #[must_use]
-    pub fn is_enabled(&self) -> bool {
-        self.url.as_deref().is_some_and(|u| !u.trim().is_empty())
-            && self
-                .api_key
-                .as_deref()
-                .is_some_and(|k| !k.trim().is_empty())
-            && self
-                .api_secret
-                .as_ref()
-                .is_some_and(|s| !s.expose().trim().is_empty())
-    }
-}
-
-#[derive(Debug, Clone)]
 pub struct SfuConfig {
     pub backend: vox_protocol::SfuBackendKind,
     pub udp_port: u16,
@@ -215,7 +185,6 @@ pub struct ServerConfig {
     pub auth: AuthConfig,
     pub smtp: SmtpConfig,
     pub turn: TurnConfig,
-    pub livekit: LiveKitConfig,
     pub sfu: SfuConfig,
     pub attachments: AttachmentConfig,
     pub gifs: GifConfig,
@@ -237,7 +206,6 @@ impl Default for ServerConfig {
             auth: AuthConfig::default(),
             smtp: SmtpConfig::default(),
             turn: TurnConfig::default(),
-            livekit: LiveKitConfig::default(),
             sfu: SfuConfig::default(),
             attachments: AttachmentConfig::default(),
             gifs: GifConfig::default(),
@@ -430,29 +398,13 @@ impl ServerConfig {
                     86_400,
                 )?,
             },
-            livekit: LiveKitConfig {
-                url: std::env::var("VOX_LIVEKIT_URL")
-                    .ok()
-                    .map(|v| v.trim().to_string())
-                    .filter(|v| !v.is_empty()),
-                api_key: std::env::var("VOX_LIVEKIT_API_KEY")
-                    .ok()
-                    .map(|v| v.trim().to_string())
-                    .filter(|v| !v.is_empty()),
-                api_secret: read_env_or_file("VOX_LIVEKIT_API_SECRET")?
-                    .filter(|v| !v.is_empty())
-                    .map(Redacted::new),
-                token_ttl_secs: parse_bounded_u64(
-                    "VOX_LIVEKIT_TOKEN_TTL_SECS",
-                    default.livekit.token_ttl_secs,
-                    60,
-                    86_400,
-                )?,
-            },
             sfu: SfuConfig {
                 backend: match std::env::var("VOX_SFU_BACKEND") {
-                    Ok(raw) if raw.trim().eq_ignore_ascii_case("livekit") => {
-                        vox_protocol::SfuBackendKind::Livekit
+                    Ok(raw)
+                        if !raw.trim().is_empty()
+                            && !raw.trim().eq_ignore_ascii_case("vox_str0m") =>
+                    {
+                        return Err(ConfigError::UnsupportedSfu);
                     }
                     _ => vox_protocol::SfuBackendKind::VoxStr0m,
                 },

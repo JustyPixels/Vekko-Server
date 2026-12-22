@@ -1,6 +1,5 @@
 # Vekko Chat Experimental Stack (Embedded str0m SFU — isolated from production)
 # Ports: 8444/tcp (HTTPS/WSS), 7884/udp (Vekko str0m SFU media)
-# Does NOT require a separate LiveKit container.
 
 services:
   postgres-exp:
@@ -31,7 +30,7 @@ services:
       postgres-exp:
         condition: service_healthy
     ports:
-      - "7884:7884/udp"
+      - "${VOX_SFU_UDP_PORT:-7884}:${VOX_SFU_UDP_PORT:-7884}/udp"
     environment:
       VOX_BIND_ADDR: 0.0.0.0:8080
       VOX_SERVER_NAME: ${VOX_SERVER_NAME:-Vekko Chat Experimental (str0m SFU)}
@@ -45,7 +44,7 @@ services:
       VOX_REGISTRATION_ENABLED: ${VOX_REGISTRATION_ENABLED:-true}
       VOX_ATTACHMENTS_DIR: /data/attachments
       VOX_SFU_BACKEND: vox_str0m
-      VOX_SFU_UDP_PORT: 7884
+      VOX_SFU_UDP_PORT: ${VOX_SFU_UDP_PORT:-7884}
       VOX_SFU_PUBLIC_IP: ${VOX_SFU_PUBLIC_IP:-}
       VOX_P2P_ALLOWED: ${VOX_P2P_ALLOWED:-true}
     volumes:

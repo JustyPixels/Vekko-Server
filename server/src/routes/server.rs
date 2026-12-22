@@ -13,8 +13,7 @@ pub async fn server_info(State(state): State<Arc<ServerState>>) -> Json<ServerIn
         min_client_version: MIN_CLIENT_VERSION.to_string(),
         phase: format!("v{}", env!("CARGO_PKG_VERSION")),
         registration_enabled: state.config.auth.registration_enabled,
-        sfu_enabled: state.config.sfu.backend == vox_protocol::SfuBackendKind::VoxStr0m
-            || state.config.livekit.is_enabled(),
+        sfu_enabled: state.config.sfu.backend == vox_protocol::SfuBackendKind::VoxStr0m,
         p2p_allowed: state.config.turn.p2p_allowed,
     })
 }

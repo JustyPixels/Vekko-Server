@@ -316,7 +316,6 @@ pub enum GatewayServerEvent {
     },
     CallUpgradeToSfu {
         call: Box<CallSessionDto>,
-        livekit_url: String,
         room_name: String,
         token: String,
         #[serde(default)]

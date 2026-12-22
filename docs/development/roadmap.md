@@ -1,5 +1,9 @@
 # Vekko Chat Development Roadmap
 
+## Embedded media and Windows call reliability · 0.4.6-experimental.2
+
+Retire the external SFU. Keep direct WebRTC, embedded str0m and TURN. Ship explicit share selection and protect Windows taskbar callbacks against re-entry. See [upgrade steps](../deployment/str0m-upgrade.md).
+
 ## The Rebranding update · 0.4.6-experimental.1
 
 The Windows app and site use Vekko Chat. In-app labels use Vekko. Both release channels share the mascot and retain distinct application IDs.
