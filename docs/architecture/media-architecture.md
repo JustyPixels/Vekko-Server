@@ -1,8 +1,8 @@
 # Media Architecture — Voice, Video, Screen Sharing & Routing
 
-> Experimental branch override · See [ADR-007](decisions/ADR-007-experimental-str0m.md) and the [current behavior](../development/experimental-reliability.md). The sections below describe the earlier architecture.
+> Current media architecture · See [ADR-007](decisions/ADR-007-experimental-str0m.md) and the [current behavior](../development/experimental-reliability.md). The sections below describe the earlier architecture.
 
-> **Document Status:** Phase 10 Implemented for 1:1 / 2–3 P2P Voice, Coturn STUN/TURN, `Hide IP` Relay-Only Mode, Native Rust Media Engine (`cpal`, DSP/VAD, Global PTT, `webrtc` P2P, Diagnostics), LiveKit SFU Community Voice Channels, `Prefer SFU` & 4+ / 3-party Screen-Share P2P→SFU Upgrade, Camera Preview/Toggle, Screen/Window Sharing with System Audio & Simulcast. See [platform-media-support.md](platform-media-support.md) for Windows/Linux/macOS support details.
+> **Document Status:** Phase 10 Implemented for 1:1 / 2–3 P2P Voice, Coturn STUN/TURN, `Hide IP` Relay-Only Mode, Native Rust Media Engine (`cpal`, DSP/VAD, Global PTT, `webrtc` P2P, Diagnostics), str0m SFU Community Voice Channels, `Prefer SFU` & 4+ / 3-party Screen-Share P2P→SFU Upgrade, Camera Preview/Toggle, Screen/Window Sharing with System Audio. See [platform-media-support.md](platform-media-support.md) for Windows/Linux/macOS support details.
 
 ---
 
@@ -13,9 +13,9 @@ Based on Phase 0 research ([voice-media-research.md](../research/voice-media-res
 | Call Scenario | Default Routing | Voice | Camera | Screen Share | Fallback / Privacy |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **1:1 Private DM Call** | **P2P** (single `RTCPeerConnection`) | P2P | P2P | P2P | STUN → Coturn TURN/TURNS; optional `relay`-only or SFU for IP privacy |
-| **Small Group DM (2–3)** | **P2P Mesh** (voice); **SFU** if screen share added | P2P Mesh | P2P (low-res) or SFU | **Auto-upgrade to SFU** | Auto-upgrades to LiveKit SFU when 4th participant joins |
-| **Large Group DM (4+)** | **LiveKit SFU** | SFU | SFU (Simulcast) | SFU | LiveKit ICE/TCP (`7881`) + Coturn |
-| **Community Voice Channel** | **LiveKit SFU** | SFU | SFU (Simulcast) | SFU | Server-authoritative room JWTs; protects member IPs |
+| **Small Group DM (2–3)** | **P2P Mesh** (voice); **SFU** if screen share added | P2P Mesh | P2P (low-res) or SFU | **Auto-upgrade to SFU** | Auto-upgrades to str0m SFU when 4th participant joins |
+| **Large Group DM (4+)** | **str0m SFU** | SFU | SFU | SFU | str0m ICE/TCP (`7881`) + Coturn |
+| **Community Voice Channel** | **str0m SFU** | SFU | SFU | SFU | Server-authoritative room JWTs; protects member IPs |
 
 ---
 
@@ -24,7 +24,7 @@ Based on Phase 0 research ([voice-media-research.md](../research/voice-media-res
 Users can select a preference in Voice & Video Settings:
 - **`Automatic` (Default):** Uses the table above (1:1 P2P, 2–3 P2P, 4+ SFU, Community Channels SFU).
 - **`Prefer P2P`:** Keeps 1:1 and 2–3 group calls on P2P; **never** overrides the 4+ SFU threshold or server-enforced SFU-only privacy policies.
-- **`Prefer SFU`:** Routes even 1:1 DM calls through the server's LiveKit SFU (prevents peer IP address exposure).
+- **`Prefer SFU`:** Routes even 1:1 DM calls through the server's str0m SFU (prevents peer IP address exposure).
 - **`Hide IP in P2P Calls` (Toggle):** Forces `iceTransportPolicy: "relay"` on P2P `RTCPeerConnection`s so all media routes through Coturn.
 
 ---

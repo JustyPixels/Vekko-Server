@@ -33,7 +33,7 @@ Vekko-Chat/
 │       ├── src-tauri/          # Tauri v2 Rust core, capabilities, SQLite cache
 │       └── tests/              # Vitest + Playwright UI tests
 ├── infrastructure/
-│   └── docker/                 # docker-compose.yml, Caddyfile, livekit.yaml, turnserver.conf
+│   └── docker/                 # docker-compose.yml, Caddyfile, turnserver.conf
 └── scripts/                    # Dev, lint, backup, and release helper scripts
 ```
 
