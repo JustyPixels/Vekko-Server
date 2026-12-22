@@ -1,6 +1,6 @@
 # Vekko Server Administrator Guide (v0.1.0)
 
-This guide covers deploying and operating a self-hosted **Vekko Server** stack (`vox-server`, PostgreSQL 17, LiveKit SFU, Coturn STUN/TURN, and Caddy TLS reverse proxy) on a Linux VPS.
+This guide covers deploying and operating a self-hosted **Vekko Server** stack (`vox-server`, PostgreSQL 17, embedded str0m SFU, Coturn STUN/TURN, and Caddy TLS reverse proxy) on a Linux VPS.
 
 ---
 
@@ -17,20 +17,19 @@ Open these ports on your VPS firewall (`ufw` / cloud security group):
 
 | Port | Protocol | Service | Purpose |
 | :--- | :--- | :--- | :--- |
-| `80`, `443` | TCP | Caddy | Let's Encrypt ACME + HTTPS API + WSS `/ws/v1` + `/livekit` |
+| `80`, `443` | TCP | Caddy | Let's Encrypt ACME + HTTPS API + WSS `/ws/v1` |
 | `3478` | UDP + TCP | Coturn | STUN & TURN relay |
 | `5349` | TCP | Coturn | TURNS (TURN-over-TLS) |
-| `7881` | TCP | LiveKit | WebRTC ICE-over-TCP fallback |
-| `7882` | UDP | LiveKit | WebRTC SFU media |
+| `7884` | UDP | Vekko Server | Embedded str0m media |
 | `50000-52000` | UDP | Coturn | Dynamic TURN relay media ports |
 
-Do **not** expose `5432` (PostgreSQL), `8080` (`vox-server`), or `7880` (LiveKit HTTP) publicly.
+Do **not** expose `5432` (PostgreSQL), `8080` (`vox-server`) publicly.
 
 ---
 
 ## 3. Automated 1-Command Setup Wizard (Recommended)
 
-Both Linux and Windows include an interactive setup wizard that generates strong cryptographic secrets, writes `.env`, builds the exact `docker-compose.generated.yml` + `Caddyfile.generated` + `livekit.generated.yaml` for your network, and starts the stack:
+Both Linux and Windows include an interactive setup wizard that generates strong cryptographic secrets, writes `.env`, builds the exact `docker-compose.generated.yml` + `Caddyfile.generated` for your network, and starts the stack:
 
 - **Mode 1 — Standard Public VPS:** Ports `80` & `443` open with automatic Let's Encrypt HTTPS.
 - **Mode 2 — Custom HTTPS Port + DNS-01:** ISP blocks `80`/`443` (e.g., port `8443` + Cloudflare/DuckDNS/Porkbun/Route53 DNS token).
@@ -69,9 +68,9 @@ setup.cmd
 2. Generate strong secrets and populate `.env`:
    ```bash
    openssl rand -base64 32   # Use for VOX_JWT_ED25519_SEED
-   openssl rand -hex 32      # Use for VOX_CODE_PEPPER, POSTGRES_PASSWORD, VOX_TURN_STATIC_SECRET, VOX_LIVEKIT_API_SECRET
+   openssl rand -hex 32      # Use for VOX_CODE_PEPPER, POSTGRES_PASSWORD, VOX_TURN_STATIC_SECRET
    ```
-   Update `infrastructure/docker/livekit/livekit.yaml` so its `keys:` entry matches `VOX_LIVEKIT_API_KEY` and `VOX_LIVEKIT_API_SECRET`.
+   Set VOX_SFU_PUBLIC_IP to a routable server IP behind NAT or a reverse proxy. Forward UDP 7884 directly to the server.
 
 3. Configure SMTP in `.env` (`VOX_SMTP_HOST`, `VOX_SMTP_PORT`, `VOX_SMTP_ENCRYPTION`, `VOX_SMTP_USERNAME`, `VOX_SMTP_PASSWORD`, `VOX_SMTP_FROM_ADDRESS`) so new users receive 6-digit email verification codes.
 
@@ -84,7 +83,7 @@ setup.cmd
    ```bash
    curl -fsS https://vekko.example.com/health/ready
    ```
-   You should see `status: "ok"` with `database` and `livekit` checks passing.
+   Check database readiness and verify UDP reachability separately with a call.
 
 ---
 

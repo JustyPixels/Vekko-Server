@@ -1,5 +1,5 @@
 # Vekko Self-Hosted Production Stack (v0.1.0)
-# Services: PostgreSQL 17, Vekko Server, LiveKit SFU, Coturn STUN/TURN, Caddy TLS Reverse Proxy
+# Services: PostgreSQL 17, Vekko Server, embedded str0m SFU, Coturn STUN/TURN, Caddy TLS Reverse Proxy
 
 services:
   postgres:
@@ -24,6 +24,8 @@ services:
     build:
       context: ../..
       dockerfile: infrastructure/docker/Dockerfile.server
+    ports:
+      - "${VOX_SFU_UDP_PORT:-7884}:${VOX_SFU_UDP_PORT:-7884}/udp"
     container_name: vox-server
     restart: unless-stopped
     depends_on:
@@ -47,9 +49,9 @@ services:
       VOX_STUN_URLS: ${VOX_STUN_URLS:-}
       VOX_TURN_URLS: ${VOX_TURN_URLS:-}
       VOX_TURN_STATIC_SECRET: ${VOX_TURN_STATIC_SECRET:-}
-      VOX_LIVEKIT_URL: ${VOX_LIVEKIT_URL:-}
-      VOX_LIVEKIT_API_KEY: ${VOX_LIVEKIT_API_KEY:-}
-      VOX_LIVEKIT_API_SECRET: ${VOX_LIVEKIT_API_SECRET:-}
+      VOX_SFU_BACKEND: ${VOX_SFU_BACKEND:-vox_str0m}
+      VOX_SFU_PUBLIC_IP: ${VOX_SFU_PUBLIC_IP:-}
+      VOX_SFU_UDP_PORT: ${VOX_SFU_UDP_PORT:-7884}
       VOX_SMTP_HOST: ${VOX_SMTP_HOST:-}
       VOX_SMTP_PORT: ${VOX_SMTP_PORT:-587}
       VOX_SMTP_ENCRYPTION: ${VOX_SMTP_ENCRYPTION:-starttls}
@@ -59,19 +61,6 @@ services:
       VOX_SMTP_FROM_NAME: ${VOX_SMTP_FROM_NAME:-Vekko Server}
     volumes:
       - vox_attachments:/data/attachments
-    networks:
-      - vox_internal
-
-  livekit:
-    image: livekit/livekit-server:v1.8
-    container_name: vox-livekit
-    restart: unless-stopped
-    ports:
-      - "7881:7881/tcp"
-      - "7882:7882/udp"
-    volumes:
-      - ./livekit/livekit.yaml:/etc/livekit.yaml:ro
-    command: ["--config", "/etc/livekit.yaml"]
     networks:
       - vox_internal
 
@@ -93,7 +82,6 @@ services:
     restart: unless-stopped
     depends_on:
       - vox-server
-      - livekit
     ports:
       - "80:80"
       - "443:443"

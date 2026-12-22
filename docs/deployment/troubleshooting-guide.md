@@ -22,7 +22,7 @@
 - **Fix:**
   - Verify Coturn UDP/TCP `3478` and media relay ports (`50000-52000/udp`) are reachable from the internet.
   - Confirm `VOX_TURN_STATIC_SECRET` matches Coturn's `--static-auth-secret`.
-  - For Community Voice / 4+ calls, verify LiveKit UDP `7882` and TCP `7881` are open and `VOX_LIVEKIT_URL` is reachable via `wss://vekko.example.com/livekit`.
+  - Check VOX_SFU_PUBLIC_IP and confirm that UDP 7884 reaches Vekko Server directly. HTTPS connectivity alone does not verify media.
   - On Windows desktop, run **Start Mic Loopback Test** under `Settings -> Voice & Video` to confirm the correct input/output devices are selected.
 
 ## 5. Desktop Camera or Screen Share Blocked

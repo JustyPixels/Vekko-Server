@@ -1,10 +1,27 @@
 # Vekko Chat Milestones & Acceptance Criteria
 
-## The Rebranding update · 0.4.5
+## Embedded media and Windows call reliability · 0.4.6-experimental.2
+
+Check both directions of audio and video, the screen picker, reconnect and taskbar controls. Verify generated Compose ports, migration and backup restoration before a stable release. See [upgrade steps](../deployment/str0m-upgrade.md).
+
+## The Rebranding update · 0.4.6-experimental.1
 
 Verify the taskbar title, launcher, updater URL, portable executable and server bundle. Check the website navigation on desktop and mobile. Preserve existing keyring, local database and protocol identifiers.
 
-> **Document Status:** Phase 13 Complete — `v0.1.0` Released.
+## Video latency and speech indicators · experimental.3
+
+Run a 15-minute moving-clock share with two clients. Compare receiver frame age at the start and end. Check a simultaneous flash and sound, pause and resume, and verify the speech outline goes away during silence. Try 4K60 with a real 4K source and check the actual dimensions and frame rate in Video statistics.
+
+## Community calls and screen sharing · experimental.2
+
+Reserve two voice tokens before joining. Verify two-way speech and start both screen shares simultaneously. Toggle camera, stop sharing and confirm speech continues. Repeat on two physical Windows machines with a moving game and measure received resolution and decoded frames.
+
+## Experimental reliability patch · 2026-12-18
+
+Check microphone mute, shared audio continuity and screen track removal with two clients on the embedded SFU.
+
+[0.4.5-experimental.3](experimental-reliability.md) pairs the str0m desktop and server. Account isolation, full retries, access checks, attachment transactions, PTT gating, replay recovery and the self-host package are implemented. Hardware and clean deployment acceptance remain open. Earlier release tables are historical.
+
 
 ---
 

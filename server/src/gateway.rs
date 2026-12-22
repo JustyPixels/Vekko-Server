@@ -21,8 +21,11 @@ use vox_protocol::{
     GatewayServerFrame, validation::validate_status,
 };
 
+use vox_sfu::{PeerCapabilities, SfuRuntimeCommand};
+
 use crate::{
-    auth::extractor::AuthenticatedUser, rbac::evaluate_channel_permissions, state::ServerState,
+    auth::extractor::AuthenticatedUser, calls::SfuUpgradeContext,
+    rbac::evaluate_channel_permissions, state::ServerState,
 };
 
 pub const HEARTBEAT_INTERVAL_MS: u64 = 30_000;
@@ -307,8 +310,6 @@ impl GatewayHub {
             return;
         }
 
-        let mut deliveries: Vec<(mpsc::Sender<GatewayServerFrame>, GatewayServerFrame)> =
-            Vec::new();
         {
             let mut users = self.users.lock().await;
             for user_id in unique {
@@ -327,14 +328,14 @@ impl GatewayHub {
                     seq,
                     event: event.clone(),
                 };
-                for tx in state.connections.values() {
-                    deliveries.push((tx.clone(), frame.clone()));
-                }
+                // Preserve sequence order. A slow socket must reconnect and resume.
+                state
+                    .connections
+                    .retain(|_, tx| tx.try_send(frame.clone()).is_ok());
+                state
+                    .connection_order
+                    .retain(|id| state.connections.contains_key(id));
             }
-        }
-
-        for (tx, frame) in deliveries {
-            let _ = tx.try_send(frame);
         }
     }
 
@@ -444,20 +445,20 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
 
     let (direct_tx, mut direct_rx) = mpsc::channel::<GatewayServerFrame>(MAX_REPLAY_BUFFER + 16);
 
-    let writer_task = tokio::spawn(async move {
+    let mut writer_task = tokio::spawn(async move {
         loop {
             tokio::select! {
                 maybe_frame = rx.recv() => {
                     let Some(frame) = maybe_frame else { break; };
                     let Ok(payload) = serde_json::to_string(&frame) else { continue; };
-                    if ws_sender.send(WsMessage::Text(payload.into())).await.is_err() {
+                    if !matches!(tokio::time::timeout(Duration::from_secs(15), ws_sender.send(WsMessage::Text(payload.into()))).await, Ok(Ok(()))) {
                         break;
                     }
                 }
                 maybe_direct = direct_rx.recv() => {
                     let Some(frame) = maybe_direct else { break; };
                     let Ok(payload) = serde_json::to_string(&frame) else { continue; };
-                    if ws_sender.send(WsMessage::Text(payload.into())).await.is_err() {
+                    if !matches!(tokio::time::timeout(Duration::from_secs(15), ws_sender.send(WsMessage::Text(payload.into()))).await, Ok(Ok(()))) {
                         break;
                     }
                 }
@@ -466,7 +467,14 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
     });
 
     let read_timeout = Duration::from_secs(IDLE_READ_TIMEOUT_SECS);
-    while let Ok(Some(Ok(msg))) = tokio::time::timeout(read_timeout, ws_receiver.next()).await {
+    loop {
+        let read = tokio::select! {
+            _ = &mut writer_task => break,
+            result = tokio::time::timeout(read_timeout, ws_receiver.next()) => result,
+        };
+        let Ok(Some(Ok(msg))) = read else {
+            break;
+        };
         match msg {
             WsMessage::Text(text) => {
                 let Ok(frame) = serde_json::from_str::<GatewayClientFrame>(&text) else {
@@ -546,15 +554,15 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
                                 .calls
                                 .leave_other_calls(&state.gateway, user_id, Some(d.call_id))
                                 .await;
+                            let local_candidate = state.sfu_local_candidate().await;
+                            let sfu_ctx = SfuUpgradeContext {
+                                sfu_config: &state.config.sfu,
+                                sfu: &state.sfu,
+                                local_candidate,
+                            };
                             state
                                 .calls
-                                .accept_call(
-                                    pool,
-                                    &state.gateway,
-                                    &state.config.livekit,
-                                    user_id,
-                                    d.call_id,
-                                )
+                                .accept_call(pool, &state.gateway, &sfu_ctx, user_id, d.call_id)
                                 .await;
                         }
                     }
@@ -583,12 +591,30 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
                             .await;
                     }
                     GatewayClientFrame::CallMediaState { d } => {
+                        if let Some(rt) = state.sfu_runtime.read().await.as_ref() {
+                            let _ = rt.send(SfuRuntimeCommand::SetMuted {
+                                user_id,
+                                muted: d.muted,
+                            });
+                        }
+                        let local_candidate = state.sfu_local_candidate().await;
+                        let sfu_ctx = SfuUpgradeContext {
+                            sfu_config: &state.config.sfu,
+                            sfu: &state.sfu,
+                            local_candidate,
+                        };
                         state
                             .calls
-                            .update_media_state(&state.gateway, &state.config.livekit, user_id, d)
+                            .update_media_state(&state.gateway, &sfu_ctx, user_id, d)
                             .await;
                     }
                     GatewayClientFrame::VoiceChannelLeave { d } => {
+                        if let Some(rt) = state.sfu_runtime.read().await.as_ref() {
+                            let _ = rt.send(SfuRuntimeCommand::LeavePeer {
+                                room_name: format!("voice_{}", d.channel_id),
+                                user_id,
+                            });
+                        }
                         if let Some(pool) = state.db.as_ref() {
                             state
                                 .voice_channels
@@ -597,11 +623,43 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
                         }
                     }
                     GatewayClientFrame::VoiceChannelMediaState { d } => {
+                        if let Some(rt) = state.sfu_runtime.read().await.as_ref() {
+                            let _ = rt.send(SfuRuntimeCommand::SetMuted {
+                                user_id,
+                                muted: d.muted,
+                            });
+                        }
                         if let Some(pool) = state.db.as_ref() {
                             state
                                 .voice_channels
                                 .update_media_state(pool, &state.gateway, user_id, d)
                                 .await;
+                        }
+                    }
+                    GatewayClientFrame::SfuSignal { d } => {
+                        let rt = state.sfu_runtime.read().await.clone();
+                        if let Some(rt) = rt {
+                            let display_name = if let Some(pool) = state.db.as_ref() {
+                                sqlx::query_scalar::<_, String>(
+                                    "SELECT display_name FROM users WHERE id = $1",
+                                )
+                                .bind(user_id)
+                                .fetch_optional(pool)
+                                .await
+                                .ok()
+                                .flatten()
+                                .unwrap_or_else(|| String::from("User"))
+                            } else {
+                                String::from("User")
+                            };
+                            if let Err(err) = rt.send_signal(
+                                user_id,
+                                display_name,
+                                PeerCapabilities::default(),
+                                d,
+                            ) {
+                                tracing::debug!(?user_id, %err, "failed to forward SFU signal");
+                            }
                         }
                     }
                 }
@@ -615,6 +673,11 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
     writer_task.abort();
     let (is_now_offline, custom_status) =
         state.gateway.unregister_connection(user_id, conn_id).await;
+    if is_now_offline {
+        if let Some(rt) = state.sfu_runtime.read().await.as_ref() {
+            let _ = rt.send(SfuRuntimeCommand::RemoveUserEverywhere { user_id });
+        }
+    }
     if is_now_offline && let Some(pool) = state.db.as_ref() {
         state
             .calls
@@ -642,6 +705,31 @@ async fn handle_socket(state: Arc<ServerState>, user_id: Uuid, socket: WebSocket
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn slow_connection_closes_and_dropped_frame_is_replayable() {
+        let hub = GatewayHub::new();
+        let uid = Uuid::now_v7();
+        let (_, mut rx, _) = hub.register_connection(uid).await;
+        for _ in 0..=CONNECTION_CHANNEL_CAPACITY {
+            hub.publish_to_users(
+                &[uid],
+                GatewayServerEvent::PresenceUpdate {
+                    user_id: uid,
+                    status: "online".into(),
+                    custom_status: None,
+                },
+            )
+            .await;
+        }
+        assert!(rx.is_closed());
+        while rx.try_recv().is_ok() {}
+        let frames = hub
+            .replay_since(uid, CONNECTION_CHANNEL_CAPACITY as u64)
+            .await
+            .expect("resume");
+        assert_eq!(frames.len(), 1);
+    }
 
     #[tokio::test]
     async fn enforces_max_connections_per_user_evicting_oldest() {

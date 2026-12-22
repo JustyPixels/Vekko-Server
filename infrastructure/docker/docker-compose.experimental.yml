@@ -1,0 +1,80 @@
+# Vekko Chat Experimental Stack (Embedded str0m SFU — isolated from production)
+# Ports: 8444/tcp (HTTPS/WSS), 7884/udp (Vekko str0m SFU media)
+
+services:
+  postgres-exp:
+    image: postgres:17-alpine
+    container_name: vox-exp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vox_exp}
+      POSTGRES_USER: ${POSTGRES_USER:-vox}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env.experimental}
+    volumes:
+      - vox_exp_pgdata:/var/lib/postgresql/data
+    networks:
+      - vox_exp_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vox} -d ${POSTGRES_DB:-vox_exp}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  vox-server-exp:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.server
+    container_name: vox-exp-server
+    restart: unless-stopped
+    depends_on:
+      postgres-exp:
+        condition: service_healthy
+    ports:
+      - "${VOX_SFU_UDP_PORT:-7884}:${VOX_SFU_UDP_PORT:-7884}/udp"
+    environment:
+      VOX_BIND_ADDR: 0.0.0.0:8080
+      VOX_SERVER_NAME: ${VOX_SERVER_NAME:-Vekko Chat Experimental (str0m SFU)}
+      VOX_PUBLIC_URL: ${VOX_PUBLIC_URL:-https://localhost:8444}
+      DATABASE_URL: postgres://${POSTGRES_USER:-vox}:${POSTGRES_PASSWORD}@postgres-exp:5432/${POSTGRES_DB:-vox_exp}
+      VOX_AUTO_MIGRATE: "true"
+      VOX_LOG: ${VOX_LOG:-vekko_server=info,vox_sfu=debug,tower_http=info,sqlx::query=warn}
+      VOX_LOG_FORMAT: ${VOX_LOG_FORMAT:-json}
+      VOX_JWT_ED25519_SEED: ${VOX_JWT_ED25519_SEED:?VOX_JWT_ED25519_SEED must be set in .env.experimental}
+      VOX_CODE_PEPPER: ${VOX_CODE_PEPPER:?VOX_CODE_PEPPER must be set in .env.experimental}
+      VOX_REGISTRATION_ENABLED: ${VOX_REGISTRATION_ENABLED:-true}
+      VOX_ATTACHMENTS_DIR: /data/attachments
+      VOX_SFU_BACKEND: vox_str0m
+      VOX_SFU_UDP_PORT: ${VOX_SFU_UDP_PORT:-7884}
+      VOX_SFU_PUBLIC_IP: ${VOX_SFU_PUBLIC_IP:-}
+      VOX_P2P_ALLOWED: ${VOX_P2P_ALLOWED:-true}
+    volumes:
+      - vox_exp_attachments:/data/attachments
+    networks:
+      - vox_exp_internal
+
+  caddy-exp:
+    image: caddy:2-alpine
+    container_name: vox-exp-caddy
+    restart: unless-stopped
+    depends_on:
+      - vox-server-exp
+    ports:
+      - "8444:443"
+    environment:
+      VOX_DOMAIN: ${VOX_DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile.experimental:/etc/caddy/Caddyfile:ro
+      - caddy_exp_data:/data
+      - caddy_exp_config:/config
+    networks:
+      - vox_exp_internal
+
+networks:
+  vox_exp_internal:
+    driver: bridge
+
+volumes:
+  vox_exp_pgdata:
+  vox_exp_attachments:
+  caddy_exp_data:
+  caddy_exp_config:

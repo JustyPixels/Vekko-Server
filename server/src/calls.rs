@@ -1,5 +1,6 @@
 use std::{
     collections::{HashMap, HashSet},
+    net::SocketAddr,
     sync::Arc,
 };
 
@@ -9,10 +10,24 @@ use tokio::sync::Mutex;
 use uuid::Uuid;
 use vox_protocol::{
     CallIceCandidateData, CallInviteData, CallMediaStateData, CallParticipantDto, CallSdpData,
-    CallSessionDto, GatewayServerEvent, new_id,
+    CallSessionDto, GatewayServerEvent, SfuBackendKind, new_id,
 };
+use vox_sfu::{PeerCapabilities, SfuRoomManager};
 
-use crate::{config::LiveKitConfig, gateway::GatewayHub, livekit::mint_room_token};
+use crate::{config::SfuConfig, gateway::GatewayHub};
+
+pub struct SfuUpgradeContext<'a> {
+    pub sfu_config: &'a SfuConfig,
+    pub sfu: &'a Arc<SfuRoomManager>,
+    pub local_candidate: Option<SocketAddr>,
+}
+
+impl<'a> SfuUpgradeContext<'a> {
+    #[must_use]
+    pub fn is_sfu_available(&self) -> bool {
+        self.sfu_config.backend == SfuBackendKind::VoxStr0m
+    }
+}
 
 pub const MAX_P2P_PARTICIPANTS: usize = 3;
 
@@ -224,7 +239,7 @@ impl CallSignalingManager {
         &self,
         pool: &PgPool,
         gateway: &Arc<GatewayHub>,
-        livekit: &LiveKitConfig,
+        sfu_ctx: &SfuUpgradeContext<'_>,
         user_id: Uuid,
         call_id: Uuid,
     ) {
@@ -232,6 +247,7 @@ impl CallSignalingManager {
             return;
         };
 
+        let sfu_available = sfu_ctx.is_sfu_available();
         let mut upgrade_required: Option<(Vec<Uuid>, usize)> = None;
         let mut upgrade_sfu: Option<CallSessionDto> = None;
         let mut accepted_event: Option<(Vec<Uuid>, CallSessionDto)> = None;
@@ -247,9 +263,9 @@ impl CallSignalingManager {
 
             let would_exceed_p2p = !call.participants.contains_key(&user_id)
                 && (call.participants.len() >= MAX_P2P_PARTICIPANTS || call.topology == "sfu");
-            let should_use_sfu_preference = call.prefer_sfu && livekit.is_enabled();
+            let should_use_sfu_preference = call.prefer_sfu && sfu_available;
 
-            if would_exceed_p2p && !livekit.is_enabled() {
+            if would_exceed_p2p && !sfu_available {
                 let mut recipients = call.all_recipients();
                 recipients.push(user_id);
                 upgrade_required = Some((recipients, call.participants.len() + 1));
@@ -268,7 +284,7 @@ impl CallSignalingManager {
                         screen_sharing: false,
                     },
                 );
-                if (would_exceed_p2p || should_use_sfu_preference) && livekit.is_enabled() {
+                if (would_exceed_p2p || should_use_sfu_preference) && sfu_available {
                     call.topology = String::from("sfu");
                     upgrade_sfu = Some(call.to_dto());
                 } else {
@@ -287,7 +303,7 @@ impl CallSignalingManager {
                         call_id,
                         participant_count: count,
                         reason: String::from(
-                            "P2P calls support at most 3 participants and LiveKit SFU is not configured on this server.",
+                            "P2P calls support at most 3 participants and no SFU backend is configured on this server.",
                         ),
                     },
                 )
@@ -296,24 +312,7 @@ impl CallSignalingManager {
         }
 
         if let Some(dto) = upgrade_sfu {
-            let room_name = format!("call_{call_id}");
-            for p in &dto.participants {
-                if let Ok((lk_url, token)) =
-                    mint_room_token(livekit, p.user_id, &p.display_name, &room_name, true, true)
-                {
-                    gateway
-                        .publish_to_users(
-                            &[p.user_id],
-                            GatewayServerEvent::CallUpgradeToSfu {
-                                call: Box::new(dto.clone()),
-                                livekit_url: lk_url,
-                                room_name: room_name.clone(),
-                                token,
-                            },
-                        )
-                        .await;
-                }
-            }
+            Self::publish_sfu_upgrade(gateway, sfu_ctx, &dto).await;
             return;
         }
 
@@ -489,13 +488,48 @@ impl CallSignalingManager {
             .await;
     }
 
+    async fn publish_sfu_upgrade(
+        gateway: &Arc<GatewayHub>,
+        sfu_ctx: &SfuUpgradeContext<'_>,
+        dto: &CallSessionDto,
+    ) {
+        let room_name = format!("call_{}", dto.call_id);
+        for p in &dto.participants {
+            if sfu_ctx
+                .sfu
+                .join_peer(
+                    &room_name,
+                    p.user_id,
+                    p.display_name.clone(),
+                    PeerCapabilities::default(),
+                    sfu_ctx.local_candidate,
+                )
+                .await
+                .is_ok()
+            {
+                gateway
+                    .publish_to_users(
+                        &[p.user_id],
+                        GatewayServerEvent::CallUpgradeToSfu {
+                            call: Box::new(dto.clone()),
+                            room_name: room_name.clone(),
+                            token: format!("vox-sfu:{}", p.user_id),
+                            sfu_backend: SfuBackendKind::VoxStr0m,
+                        },
+                    )
+                    .await;
+            }
+        }
+    }
+
     pub async fn update_media_state(
         &self,
         gateway: &Arc<GatewayHub>,
-        livekit: &LiveKitConfig,
+        sfu_ctx: &SfuUpgradeContext<'_>,
         user_id: Uuid,
         data: CallMediaStateData,
     ) {
+        let sfu_available = sfu_ctx.is_sfu_available();
         let (recipients, upgrade_sfu): (Option<Vec<Uuid>>, Option<CallSessionDto>) = {
             let mut calls = self.calls.lock().await;
             let Some(call) = calls.get_mut(&data.call_id) else {
@@ -514,7 +548,7 @@ impl CallSignalingManager {
             let upgrade = if data.screen_sharing
                 && call.topology == "p2p"
                 && call.participants.len() >= 3
-                && livekit.is_enabled()
+                && sfu_available
             {
                 call.topology = String::from("sfu");
                 Some(call.to_dto())
@@ -542,24 +576,7 @@ impl CallSignalingManager {
         }
 
         if let Some(dto) = upgrade_sfu {
-            let room_name = format!("call_{}", dto.call_id);
-            for p in &dto.participants {
-                if let Ok((lk_url, token)) =
-                    mint_room_token(livekit, p.user_id, &p.display_name, &room_name, true, true)
-                {
-                    gateway
-                        .publish_to_users(
-                            &[p.user_id],
-                            GatewayServerEvent::CallUpgradeToSfu {
-                                call: Box::new(dto.clone()),
-                                livekit_url: lk_url,
-                                room_name: room_name.clone(),
-                                token,
-                            },
-                        )
-                        .await;
-                }
-            }
+            Self::publish_sfu_upgrade(gateway, sfu_ctx, &dto).await;
         }
     }
 

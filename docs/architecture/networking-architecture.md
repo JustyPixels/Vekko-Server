@@ -1,5 +1,7 @@
 # Networking Architecture
 
+> Current media architecture · See [ADR-007](decisions/ADR-007-experimental-str0m.md) and the [current behavior](../development/experimental-reliability.md). The sections below describe the earlier architecture.
+
 > **Document Status:** Proposed / Target Architecture (Phase 0 — Not Yet Implemented).
 
 ---
@@ -10,7 +12,7 @@
 | :--- | :--- | :--- | :--- |
 | **Control & History API** | HTTPS (TLS 1.2/1.3) | `443/tcp` | Auth, CRUD, message history, file upload/download, ICE/SFU token minting |
 | **Real-Time Gateway** | WebSocket over TLS (`wss://`) | `443/tcp` (`/ws/v1`) | Real-time message push, typing, presence, call invites, WebRTC SDP/ICE signaling |
-| **SFU Media (LiveKit)** | WebRTC UDP / ICE-TCP | `7882/udp`, `7881/tcp` | Group voice, video, screen share (4+ participants & community voice channels) |
+| **SFU Media (str0m)** | WebRTC UDP | `7884/udp` by default | Embedded in the application server |
 | **P2P NAT Traversal (Coturn)** | STUN / TURN / TURNS | `3478/udp+tcp`, `5349/tcp`, relay UDP range | Direct P2P hole-punching and relay fallback for 1:1 and 2–3 party calls |
 
 ---
@@ -58,8 +60,8 @@ sequenceDiagram
 ```
 
 ### P2P-to-SFU Seamless Upgrade (When 4th Participant Joins)
-1. When a 4th participant accepts/joins an active 2–3 party P2P call, `vox-server` creates a LiveKit room (`call_<call_id>`), mints scoped LiveKit JWTs for all participants, and broadcasts `WS call.upgrade_to_sfu { livekit_url, token }`.
-2. Each client connects to LiveKit, publishes local tracks, verifies SFU audio flow, and tears down its P2P `RTCPeerConnection`s — minimizing audio interruption.
+1. When a fourth participant joins, the server admits participants to the embedded room and announces CALL_UPGRADE_TO_SFU.
+2. Clients exchange SDP and ICE via SFU_SIGNAL on their authenticated gateway. Test handoff with active media before rollout.
 
 ---
 

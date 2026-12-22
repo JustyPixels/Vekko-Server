@@ -1,6 +1,8 @@
 # API & Gateway Design
 
-> **Document Status:** Phase 11 Implemented for System, Auth, Sessions, Users & Notification Preferences, Admin SMTP, Communities, Channels, Roles, Members, Invites, Messaging, DMs, Attachments (`POST /api/v1/attachments`, `GET /api/v1/attachments/{id}`), Friends, Blocking, Presence, Coturn ICE Credentials, P2P Call Signaling, LiveKit SFU Voice Channels, Camera & Screen Share.
+> Current media architecture · See [ADR-007](decisions/ADR-007-experimental-str0m.md) and the [current behavior](../development/experimental-reliability.md). The sections below describe the earlier architecture.
+
+> **Document Status:** Phase 11 Implemented for System, Auth, Sessions, Users & Notification Preferences, Admin SMTP, Communities, Channels, Roles, Members, Invites, Messaging, DMs, Attachments (`POST /api/v1/attachments`, `GET /api/v1/attachments/{id}`), Friends, Blocking, Presence, Coturn ICE Credentials, P2P Call Signaling, embedded str0m signaling, Camera & Screen Share.
 > **Base Path:** `/api/v1` (REST JSON) and `/ws/v1` (WebSocket Gateway).
 
 ---
@@ -29,7 +31,7 @@
 
 ### System & Health
 - `GET /health/live` — Liveness probe (`200 OK`).
-- `GET /health/ready` — Readiness probe (verifies PostgreSQL + LiveKit connectivity).
+- `GET /health/ready` — Readiness probe (verifies PostgreSQL connectivity).
 - `GET /api/v1/server/info` — Public server metadata (server name, Vekko Chat API version, min client version, registration policy, SFU enabled, P2P allowed).
 
 ### Authentication & Sessions
@@ -74,8 +76,8 @@
 
 ### Voice, Calls & Media Orchestration
 - `POST /api/v1/calls/ice-servers` — Mint ephemeral Coturn STUN/TURN credentials.
-- `POST /api/v1/voice/channels/{id}/token` — Check `CONNECT_VOICE` permission & mint scoped LiveKit room JWT.
-- `POST /api/v1/calls/{id}/sfu-token` — Mint LiveKit JWT for SFU group call or P2P→SFU upgrade.
+- `POST /api/v1/voice/channels/{id}/token` — Check voice permissions and register an embedded SFU participant with server-owned capabilities.
+- `POST /api/v1/calls/{id}/sfu-token` — Join a group SFU room after checking call membership.
 
 ### Server Administration
 - `GET /api/v1/admin/config` / `PATCH /api/v1/admin/config`

@@ -1,5 +1,7 @@
 # Database Design — PostgreSQL 17 & Local SQLite Cache
 
+> Experimental branch override · See [ADR-007](decisions/ADR-007-experimental-str0m.md) and the [current behavior](../development/experimental-reliability.md). The sections below describe the earlier architecture.
+
 > **Document Status:** PostgreSQL 17 Migrations Implemented in `server/migrations/20261204000001_initial_schema.sql` (Phase 3) and `server/migrations/20261205000002_attachments_and_notifications.sql` (Phase 11). Local desktop SQLite WAL cache implemented in `apps/desktop/src-tauri/src/storage.rs`.
 > **Migration Strategy:** Managed exclusively via `sqlx migrate` (`server/migrations/`). Manual schema edits in production are prohibited.
 

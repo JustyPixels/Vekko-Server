@@ -1,9 +1,14 @@
+use std::sync::Arc;
+
 use anyhow::Context;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
+    sync::mpsc,
 };
 use vekko_server::{ServerState, config::ServerConfig, db, logging, routes::build_router};
+use vox_protocol::{GatewayServerEvent, SfuActiveSpeakersData, SfuBackendKind};
+use vox_sfu::{SfuEngineAction, SfuRuntime};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -51,8 +56,62 @@ async fn main() -> anyhow::Result<()> {
             .context("automatic database migration failed")?;
     }
 
+    let mut config = config;
+    if config.sfu.backend == SfuBackendKind::VoxStr0m
+        && config.sfu.public_ip.is_none()
+        && let Some(resolved_ip) = resolve_public_ipv4_from_url(config.public_url.as_deref()).await
+    {
+        tracing::info!(%resolved_ip, "resolved VOX_SFU_PUBLIC_IP from VOX_PUBLIC_URL");
+        config.sfu.public_ip = Some(resolved_ip);
+    }
+
     let bind_addr = config.bind_addr;
+    let sfu_backend = config.sfu.backend;
+    let sfu_udp_port = config.sfu.udp_port;
     let state = ServerState::new(config, Some(pool));
+
+    if sfu_backend == SfuBackendKind::VoxStr0m {
+        let (action_tx, mut action_rx) = mpsc::unbounded_channel::<SfuEngineAction>();
+        let handle = SfuRuntime::spawn(Arc::clone(&state.sfu), action_tx)
+            .await
+            .context("failed to start embedded vox-sfu runtime")?;
+        *state.sfu_runtime.write().await = Some(handle);
+        let gateway = Arc::clone(&state.gateway);
+        tokio::spawn(async move {
+            while let Some(action) = action_rx.recv().await {
+                match action {
+                    SfuEngineAction::SendSignal { to_user, signal } => {
+                        gateway
+                            .publish_to_users(&[to_user], GatewayServerEvent::SfuSignal(signal))
+                            .await;
+                    }
+                    SfuEngineAction::ActiveSpeakers {
+                        room_name,
+                        recipients,
+                        speaker_ids,
+                    } => {
+                        gateway
+                            .publish_to_users(
+                                &recipients,
+                                GatewayServerEvent::SfuActiveSpeakers(SfuActiveSpeakersData {
+                                    room_name,
+                                    speaker_ids,
+                                }),
+                            )
+                            .await;
+                    }
+                    SfuEngineAction::Diagnostics { to_user, data } => {
+                        gateway
+                            .publish_to_users(&[to_user], GatewayServerEvent::SfuDiagnostics(data))
+                            .await;
+                    }
+                    SfuEngineAction::Transmit { .. } => {}
+                }
+            }
+        });
+    }
+    tracing::info!(?sfu_backend, sfu_udp_port, "SFU backend configured");
+
     let app = build_router(state);
 
     let listener = TcpListener::bind(bind_addr)
@@ -92,4 +151,28 @@ async fn shutdown_signal() {
     if let Err(err) = tokio::signal::ctrl_c().await {
         tracing::error!(?err, "failed to listen for ctrl-c signal");
     }
+}
+
+async fn resolve_public_ipv4_from_url(public_url: Option<&str>) -> Option<std::net::IpAddr> {
+    let raw = public_url?.trim();
+    let without_scheme = raw
+        .strip_prefix("https://")
+        .or_else(|| raw.strip_prefix("http://"))?;
+    let host_port = without_scheme.split('/').next()?.trim();
+    let host = host_port
+        .rsplit_once(':')
+        .map(|(h, _)| h)
+        .unwrap_or(host_port)
+        .trim_matches(['[', ']']);
+    if host.is_empty() || host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" {
+        return None;
+    }
+    if let Ok(ip) = host.parse::<std::net::Ipv4Addr>() {
+        return Some(std::net::IpAddr::V4(ip));
+    }
+    let addrs = tokio::net::lookup_host((host, 0)).await.ok()?;
+    addrs
+        .into_iter()
+        .map(|a| a.ip())
+        .find(std::net::IpAddr::is_ipv4)
 }

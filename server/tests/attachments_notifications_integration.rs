@@ -265,6 +265,20 @@ async fn attachment_upload_magic_byte_validation_rbac_and_safe_download_headers(
     assert_eq!(att.original_name, "screenshot.png");
     assert_eq!(att.sha256_hex.len(), 64);
 
+    // A partial claim must roll back both the message and the valid attachment.
+    let path = format!("/api/v1/channels/{ch_id}/messages");
+    let (st, _) = json_req(
+        &app,
+        Method::POST,
+        &path,
+        Some(&alice.access_token),
+        Some(json!({"content":"incomplete","attachment_ids":[att.id,vox_protocol::new_id()]})),
+    )
+    .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    let (st, page) = json_req(&app, Method::GET, &path, Some(&alice.access_token), None).await;
+    assert_eq!(st, StatusCode::OK);
+    assert!(parse::<MessagePageResponse>(page).items.is_empty());
     // 2) Link attachment to message & verify hydration in GET messages
     let (st, msg_val) = json_req(
         &app,
@@ -433,7 +447,7 @@ async fn notification_preferences_roundtrip() {
         return;
     };
 
-    let alice = register_and_login(&app, &capturer, "notif_alice").await;
+    let alice = register_and_login(&app, &capturer, "ntf_alice").await;
 
     let (st, def_val) = json_req(
         &app,

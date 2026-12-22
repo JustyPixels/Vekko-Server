@@ -34,18 +34,5 @@ services:
       - "/etc/coturn/turnserver.conf"
       - "--static-auth-secret=${VOX_TURN_STATIC_SECRET:-dev-coturn-secret}"
 
-  livekit:
-    image: livekit/livekit-server:v1.8
-    container_name: vox-dev-livekit
-    profiles: ["voice"]
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:7880:7880"
-      - "7881:7881/tcp"
-      - "7882:7882/udp"
-    volumes:
-      - ./livekit/livekit.yaml:/etc/livekit.yaml:ro
-    command: ["--config", "/etc/livekit.yaml"]
-
 volumes:
   vox_dev_pgdata:

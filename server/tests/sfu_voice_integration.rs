@@ -3,7 +3,6 @@ use axum::{
     body::{Body, to_bytes},
     http::{Method, Request, StatusCode},
 };
-use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use futures_util::{SinkExt, StreamExt};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -19,10 +18,9 @@ use tokio_tungstenite::{
 use tower::ServiceExt;
 use vekko_server::{
     ServerConfig, ServerState,
-    config::{AuthConfig, LiveKitConfig, TurnConfig},
+    config::{AuthConfig, TurnConfig},
     db,
     email::{CapturingEmailSender, EmailTransport},
-    livekit::LiveKitClaims,
     routes::build_router,
 };
 use vox_protocol::{
@@ -48,14 +46,6 @@ async fn setup_app() -> Option<(Router, CapturingEmailSender)> {
         turn: TurnConfig {
             p2p_allowed: true,
             ..TurnConfig::default()
-        },
-        livekit: LiveKitConfig {
-            url: Some(String::from("ws://127.0.0.1:7880")),
-            api_key: Some(String::from("devkey")),
-            api_secret: Some(Redacted::new(String::from(
-                "dev_livekit_secret_change_in_prod",
-            ))),
-            token_ttl_secs: 3600,
         },
         ..ServerConfig::default()
     };
@@ -216,7 +206,7 @@ async fn voice_channel_token_rbac_and_live_voice_states() {
     .await;
     assert_eq!(st, StatusCode::OK);
 
-    // Mint LiveKit token for Alice -> can_publish = true
+    // Mint str0m token for Alice -> can_publish = true
     let (st, tok_val) = json_req(
         &app,
         Method::POST,
@@ -228,13 +218,8 @@ async fn voice_channel_token_rbac_and_live_voice_states() {
     assert_eq!(st, StatusCode::OK);
     let tok: SfuTokenResponse = parse(tok_val);
     assert!(tok.can_publish);
+    assert_eq!(tok.sfu_backend, vox_protocol::SfuBackendKind::VoxStr0m);
     assert_eq!(tok.room_name, format!("voice_{}", voice_channel.id));
-
-    let parts: Vec<&str> = tok.token.split('.').collect();
-    let claims: LiveKitClaims =
-        serde_json::from_slice(&URL_SAFE_NO_PAD.decode(parts[1]).expect("b64")).expect("claims");
-    assert_eq!(claims.video.room, tok.room_name);
-    assert!(claims.video.can_publish);
 
     // Check community voice states shows Alice
     let (st, states_val) = json_req(
@@ -283,7 +268,7 @@ async fn voice_channel_token_rbac_and_live_voice_states() {
 }
 
 #[tokio::test]
-async fn four_party_call_auto_upgrades_to_livekit_sfu() {
+async fn four_party_call_auto_upgrades_to_str0m_sfu() {
     let Some((app, capturer)) = setup_app().await else {
         return;
     };
@@ -417,16 +402,17 @@ async fn four_party_call_auto_upgrades_to_livekit_sfu() {
             event:
                 GatewayServerEvent::CallUpgradeToSfu {
                     call,
-                    livekit_url,
+                    sfu_backend,
                     room_name,
                     token,
+                    ..
                 },
             ..
         }) = serde_json::from_str(&text)
         {
             assert_eq!(call.topology, "sfu");
             assert_eq!(call.participants.len(), 4);
-            assert_eq!(livekit_url, "ws://127.0.0.1:7880");
+            assert_eq!(sfu_backend, vox_protocol::SfuBackendKind::VoxStr0m);
             assert_eq!(room_name, format!("call_{call_id}"));
             assert!(!token.is_empty());
             break;

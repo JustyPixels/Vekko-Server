@@ -1,5 +1,7 @@
 # System Architecture
 
+> Current media architecture · See [ADR-007](decisions/ADR-007-experimental-str0m.md) and the [current behavior](../development/experimental-reliability.md). The sections below describe the earlier architecture.
+
 > **Document Status:** Proposed / Target Architecture (Phase 0 — Not Yet Implemented).
 
 ---
@@ -29,22 +31,21 @@ flowchart TD
         Caddy["Caddy Reverse Proxy (HTTPS / WSS TLS)"]
         VekkoServer["vox-server (Axum Modular Monolith)"]
         PG["PostgreSQL 17 (Primary DB)"]
-        LiveKit["LiveKit Server (SFU - 4+ & Voice Channels)"]
+        Str0m["Embedded str0m (SFU - 4+ & Voice Channels)"]
         Coturn["Coturn (STUN / TURN / TURNS for P2P)"]
         SMTP["Configured SMTP Server"]
         Files["Attachment Storage Volume"]
 
         Caddy <--> VekkoServer
-        Caddy <--> LiveKit
         VekkoServer <--> PG
         VekkoServer <--> Files
-        VekkoServer -->|"livekit-api (Room JWTs)"| LiveKit
+        VekkoServer -->|"room membership and permissions"| Str0m
         VekkoServer -->|"Ephemeral HMAC-SHA1 Creds"| Coturn
         VekkoServer -->|"lettre (STARTTLS/TLS)"| SMTP
     end
 
     RustCore <-->|"HTTPS REST + WSS Gateway"| Caddy
-    MediaEngine <-->|"WebRTC DTLS-SRTP (SFU)"| LiveKit
+    MediaEngine <-->|"WebRTC DTLS-SRTP (SFU)"| Str0m
     MediaEngine <-->|"WebRTC P2P / STUN / TURN"| Coturn
 ```
 
@@ -61,7 +62,7 @@ flowchart TD
 | Local message/channel SQLite cache & outbox | **Rust Core** | Fast offline startup, survives webview resets |
 | Global Push-to-Talk (PTT) & Mute hotkeys | **Rust Core** | `tauri-plugin-global-shortcut` works when unfocused |
 | Media routing policy evaluation | **Rust Core** | Enforces server/participant thresholds before media start |
-| Native Rust Media Engine (`MediaEngine` trait) | **Rust Core** | Cross-platform audio (`cpal`, `sonora`/`nnnoiseless`), WebRTC (`livekit-webrtc`/`str0m`), and native screen/camera capture |
+| Native Rust Media Engine (`MediaEngine` trait) | **Rust Core** | Cross-platform audio (`cpal`, `sonora`/`nnnoiseless`), WebRTC (`str0m`), and native screen/camera capture |
 
 ---
 
@@ -78,7 +79,7 @@ flowchart TD
 - `friends` — Friend requests, friendships, directional blocking.
 - `presence` — In-memory ephemeral presence registry (`online`, `idle`, `dnd`, `offline`) and fan-out.
 - `signaling` — WebSocket `/ws/v1` gateway, call invites, SDP/ICE relay, P2P-to-SFU upgrade coordination.
-- `voice` — Coturn ephemeral credential generation, `livekit-api` room & JWT token orchestration.
+- `voice` — Coturn ephemeral credential generation, authenticated SFU room membership.
 - `files` — Multipart upload validation (magic bytes, size, MIME), randomized storage, safe download headers.
 - `email` — `lettre` async SMTP dispatcher & admin SMTP test runner.
 - `admin` — Server config, health checks (`/health/live`, `/health/ready`), audit log, CLI admin commands.

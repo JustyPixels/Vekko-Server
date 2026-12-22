@@ -371,6 +371,35 @@ async fn messaging_idempotency_pagination_edit_delete_reactions_and_read_states(
     )
     .await;
     assert_eq!(st, StatusCode::NO_CONTENT);
+    let pool = sqlx::PgPool::connect(&std::env::var("TEST_DATABASE_URL").expect("test db"))
+        .await
+        .expect("connect");
+    sqlx::query("UPDATE roles SET permissions = $1 WHERE community_id = $2 AND is_default")
+        .bind(vox_protocol::Permissions::SEND_MESSAGES.to_i64_bits())
+        .bind(community.community.id)
+        .execute(&pool)
+        .await
+        .expect("restrict member");
+    let path = format!("/api/v1/channels/{channel_id}/messages");
+    for (method, url) in [
+        (Method::GET, path.clone()),
+        (Method::PUT, format!("{path}/{}/reactions/+1", m1.id)),
+    ] {
+        let (status, _) =
+            json_req_with_headers(&app, method, &url, Some(&bob.access_token), None, None).await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+    }
+    let (status, val) = json_req_with_headers(
+        &app,
+        Method::POST,
+        &path,
+        Some(&bob.access_token),
+        None,
+        Some(json!({"content":"https://example.org"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(val["embeds_allowed"], false);
 }
 
 #[tokio::test]

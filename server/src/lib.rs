@@ -6,7 +6,6 @@ pub mod db;
 pub mod email;
 pub mod error;
 pub mod gateway;
-pub mod livekit;
 pub mod logging;
 pub mod rbac;
 pub mod repositories;

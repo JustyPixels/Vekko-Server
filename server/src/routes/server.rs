@@ -11,9 +11,9 @@ pub async fn server_info(State(state): State<Arc<ServerState>>) -> Json<ServerIn
         api_version: String::from("v1"),
         protocol_version: PROTOCOL_VERSION,
         min_client_version: MIN_CLIENT_VERSION.to_string(),
-        phase: String::from("v0.1.0-release"),
+        phase: format!("v{}", env!("CARGO_PKG_VERSION")),
         registration_enabled: state.config.auth.registration_enabled,
-        sfu_enabled: state.config.livekit.is_enabled(),
+        sfu_enabled: state.config.sfu.backend == vox_protocol::SfuBackendKind::VoxStr0m,
         p2p_allowed: state.config.turn.p2p_allowed,
     })
 }
