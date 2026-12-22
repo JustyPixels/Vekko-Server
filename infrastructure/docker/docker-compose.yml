@@ -1,10 +1,10 @@
-# Vekko Self-Hosted Production Stack (v0.1.0)
+# Vekko Self-Hosted Production Stack
 # Services: PostgreSQL 17, Vekko Server, embedded str0m SFU, Coturn STUN/TURN, Caddy TLS Reverse Proxy
 
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: vox-postgres
+    container_name: vekko-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-vox}
@@ -20,13 +20,13 @@ services:
       timeout: 5s
       retries: 5
 
-  vox-server:
+  vekko-server:
     build:
       context: ../..
       dockerfile: infrastructure/docker/Dockerfile.server
     ports:
       - "${VOX_SFU_UDP_PORT:-7884}:${VOX_SFU_UDP_PORT:-7884}/udp"
-    container_name: vox-server
+    container_name: vekko-server
     restart: unless-stopped
     depends_on:
       postgres:
@@ -66,7 +66,7 @@ services:
 
   coturn:
     image: coturn/coturn:4.6-alpine
-    container_name: vox-coturn
+    container_name: vekko-coturn
     restart: unless-stopped
     network_mode: host
     volumes:
@@ -78,10 +78,10 @@ services:
 
   caddy:
     image: caddy:2-alpine
-    container_name: vox-caddy
+    container_name: vekko-caddy
     restart: unless-stopped
     depends_on:
-      - vox-server
+      - vekko-server
     ports:
       - "80:80"
       - "443:443"

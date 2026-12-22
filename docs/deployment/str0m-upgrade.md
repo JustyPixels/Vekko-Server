@@ -1,5 +1,11 @@
 # Moving to embedded str0m
 
+## Main release 0.4.6
+
+Use the [server release](https://github.com/JustyPixels/Vekko-Server/releases/tag/v0.4.6) with [Vekko Chat](https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6). Both now ship from main. Keep the same HTTPS hostname and port. To reuse an existing UDP forwarding rule, use `--sfu-port 7882` (Bash) or `-SfuPort 7882` (PowerShell), substituting your current media port. Stop the old media service before starting the new one. The default is 7884 for fresh installs. The optional isolated setup uses 7894 and does not require another branch.
+
+New setup projects use **vekko** and **vekko-test**. The Compose service is **vekko-server**. Existing database roles, VOX_ settings and protocol names remain compatible. Changing project names changes the volume prefix. Pin existing PostgreSQL, attachments and Caddy volumes with external names or preserve the original project name. Never run two databases against one volume. Back up before migration and check the resolved volumes using docker compose config --volumes.
+
 This change affects both the desktop and Vekko Server. Use matching builds. Direct WebRTC and STUN/TURN remain available for small calls. Community channels and calls routed to the SFU use the Rust media engine and the authenticated gateway. The external SFU, token issuer, reverse-proxy route and service profile have been removed. Older clients cannot be relied upon for group voice after cutover.
 
 ## Before upgrading

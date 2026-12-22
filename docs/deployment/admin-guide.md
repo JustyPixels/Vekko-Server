@@ -1,6 +1,6 @@
 # Vekko Server Administrator Guide (v0.1.0)
 
-This guide covers deploying and operating a self-hosted **Vekko Server** stack (`vox-server`, PostgreSQL 17, embedded str0m SFU, Coturn STUN/TURN, and Caddy TLS reverse proxy) on a Linux VPS.
+This guide covers deploying and operating a self-hosted **Vekko Server** stack (`vekko-server`, PostgreSQL 17, embedded str0m SFU, Coturn STUN/TURN, and Caddy TLS reverse proxy) on a Linux VPS.
 
 ---
 
@@ -23,7 +23,7 @@ Open these ports on your VPS firewall (`ufw` / cloud security group):
 | `7884` | UDP | Vekko Server | Embedded str0m media |
 | `50000-52000` | UDP | Coturn | Dynamic TURN relay media ports |
 
-Do **not** expose `5432` (PostgreSQL), `8080` (`vox-server`) publicly.
+Do **not** expose `5432` (PostgreSQL), `8080` (`vekko-server`) publicly.
 
 ---
 
@@ -97,4 +97,4 @@ setup.cmd
    cd infrastructure/docker
    docker compose up -d --build
    ```
-   With `VOX_AUTO_MIGRATE=true`, `vox-server` applies any new `sqlx` migrations automatically on startup.
+   With `VOX_AUTO_MIGRATE=true`, `vekko-server` applies any new `sqlx` migrations automatically on startup.

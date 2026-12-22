@@ -1,6 +1,6 @@
 # Vekko Server Configuration Guide (Phase 3 Foundation)
 
-> **Status:** Implemented for Phase 3 (`vox-server`, PostgreSQL 17, Docker Compose).
+> **Status:** Implemented for Phase 3 (`vekko-server`, PostgreSQL 17, Docker Compose).
 
 ---
 
@@ -25,9 +25,9 @@ Secrets may be supplied directly via `<VAR>` or from a mounted secret file via `
 
 ## 2. CLI Subcommands
 
-- `vox-server serve` (default) — Connects to PostgreSQL, optionally runs migrations, binds HTTP listener, and handles `Ctrl+C` graceful shutdown.
-- `vox-server migrate` — Connects to PostgreSQL, applies pending migrations in `server/migrations/`, and exits.
-- `vox-server healthcheck` — Probes `http://127.0.0.1:<port>/health/live` for container `HEALTHCHECK` without requiring `curl`.
+- `vekko-server serve` (default) — Connects to PostgreSQL, optionally runs migrations, binds HTTP listener, and handles `Ctrl+C` graceful shutdown.
+- `vekko-server migrate` — Connects to PostgreSQL, applies pending migrations in `server/migrations/`, and exits.
+- `vekko-server healthcheck` — Probes `http://127.0.0.1:<port>/health/live` for container `HEALTHCHECK` without requiring `curl`.
 
 ---
 

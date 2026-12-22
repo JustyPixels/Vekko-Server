@@ -1,6 +1,6 @@
 # Vekko Chat SMTP Configuration Guide (Phase 4)
 
-> **Status:** Implemented in `vox-server` (`server/src/email/mod.rs` using `lettre` 0.11).
+> **Status:** Implemented in `vekko-server` (`server/src/email/mod.rs` using `lettre` 0.11).
 
 ---
 

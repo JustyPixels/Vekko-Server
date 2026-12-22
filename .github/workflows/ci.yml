@@ -21,6 +21,16 @@ jobs:
       TEST_DATABASE_URL: postgres://postgres:${{ github.run_id }}-${{ github.run_attempt }}@localhost:5432/vox_test
     steps:
       - uses: actions/checkout@v4
+      - name: Check generated Compose ports and service names
+        working-directory: infrastructure/docker
+        run: |
+          bash setup.sh --mode 5 --smtp-mode mailpit --sfu-port 17884 --dry-run
+          grep -qx 'VOX_SFU_UDP_PORT=17884' .env
+          docker compose config --services | grep -qx vekko-server
+          docker compose config | grep -q 'target: 17884'
+          pwsh -NoProfile -File setup.ps1 -Mode 5 -SmtpMode mailpit -Experimental -DryRun
+          grep -qx 'COMPOSE_PROJECT_NAME=vekko-test' .env
+          docker compose config | grep -q 'target: 7894'
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy

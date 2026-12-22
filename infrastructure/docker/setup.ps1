@@ -30,6 +30,7 @@ param(
   [bool]$EnableVoice = $true,
   [ValidateSet("vox_str0m")][string]$SfuBackend = "vox_str0m",
   [string]$SfuPublicIp = "",
+  [ValidateRange(1,65535)][int]$SfuPort = 7884,
   [int]$MaxUploadMb = 25,
   [switch]$Experimental,
   [switch]$NoStart,
@@ -199,8 +200,9 @@ $CodePepper = New-RandomHex32
 $TurnSecret = New-RandomHex32
 
 if ($Experimental) {
-  $ProjectName = "vox-exp"
-  $ContainerPrefix = "vox-exp"
+  if (-not $PSBoundParameters.ContainsKey("SfuPort")) { $SfuPort = 7894 }
+  $ProjectName = "vekko-test"
+  $ContainerPrefix = "vekko-test"
   $NetName = "vox_exp_internal"
   $DbName = "vox_exp"
   $VolPg = "vox_exp_pgdata"
@@ -214,8 +216,8 @@ if ($Experimental) {
     Write-Host "! Mode 1 binds host ports 80/443, which collides with a running production Vekko server." -ForegroundColor Yellow
   }
 } else {
-  $ProjectName = "vox"
-  $ContainerPrefix = "vox"
+  $ProjectName = "vekko"
+  $ContainerPrefix = "vekko"
   $NetName = "vox_internal"
   $DbName = "vox"
   $VolPg = "vox_pgdata"
@@ -266,7 +268,7 @@ if ($Mode -eq "1") {
     }
 
 
-    reverse_proxy vox-server:8080 {
+    reverse_proxy vekko-server:8080 {
         header_up X-Real-IP {remote_host}
     }
 }
@@ -286,7 +288,7 @@ if ($Mode -eq "1") {
     }
 
 
-    reverse_proxy vox-server:8080 {
+    reverse_proxy vekko-server:8080 {
         header_up X-Real-IP {remote_host}
     }
 }
@@ -303,7 +305,7 @@ if ($Mode -eq "1") {
     }
 
 
-    reverse_proxy vox-server:8080
+    reverse_proxy vekko-server:8080
 }
 '@
 }
@@ -338,7 +340,7 @@ $envLines = @(
   "VOX_TURN_STATIC_SECRET=$TurnSecret",
   "",
   "VOX_SFU_BACKEND=$SfuBackend",
-  "VOX_SFU_UDP_PORT=7884",
+  "VOX_SFU_UDP_PORT=$SfuPort",
   "VOX_SFU_PUBLIC_IP=$SfuPublicIp",
   "",
   "",
@@ -375,7 +377,7 @@ services:
       timeout: 5s
       retries: 5
 
-  vox-server:
+  vekko-server:
     build:
       context: ../..
       dockerfile: infrastructure/docker/Dockerfile.server
@@ -486,7 +488,7 @@ if ($Mode -eq "1") {
     container_name: ${ContainerPrefix}-caddy
     restart: unless-stopped
     depends_on:
-      - vox-server
+      - vekko-server
     ports:
       - "80:80"
       - "443:443"
@@ -507,7 +509,7 @@ if ($Mode -eq "1") {
     container_name: ${ContainerPrefix}-caddy
     restart: unless-stopped
     depends_on:
-      - vox-server
+      - vekko-server
     ports:
       - "${Port}:${Port}"
     environment:
@@ -528,7 +530,7 @@ if ($Mode -eq "1") {
     container_name: ${ContainerPrefix}-caddy
     restart: unless-stopped
     depends_on:
-      - vox-server
+      - vekko-server
     volumes:
       - ./Caddyfile.generated:/etc/caddy/Caddyfile:ro
     networks:
@@ -567,14 +569,14 @@ Write-Host ""
 Write-Host "==================== Setup Summary ====================" -ForegroundColor Cyan
 Write-Host "  Mode:           $Mode"
 Write-Host "  SFU Backend:    $SfuBackend"
-if ($Experimental) { Write-Host "  Isolation:      experimental (vox-exp-*)" }
+if ($Experimental) { Write-Host "  Isolation:      experimental (vekko-test-*)" }
 Write-Host "  Desktop URL:    $PublicUrl"
 if ($SmtpMode -eq "mailpit") {
   Write-Host "  Mailpit Inbox:  http://127.0.0.1:$MailpitUiPort  (6-digit signup codes)"
 }
 switch ($Mode) {
-  "1" { Write-Host "  Firewall Ports: 80/tcp, 443/tcp, 7884/udp (vox_str0m)" }
-  "2" { Write-Host "  Firewall Ports: ${Port}/tcp, 7884/udp (vox_str0m)" }
+  "1" { Write-Host "  Firewall Ports: 80/tcp, 443/tcp, $SfuPort/udp (vox_str0m)" }
+  "2" { Write-Host "  Firewall Ports: ${Port}/tcp, $SfuPort/udp (vox_str0m)" }
   "3" { Write-Host "  Cloudflare UI:  Point '$Domain' -> HTTP service 'http://caddy:8088'" }
   "4" { Write-Host "  Tailscale Cmds: tailscale serve --bg --https=443 http://127.0.0.1:$LocalHttpPort" }
   "5" { Write-Host "  Local Access:   http://127.0.0.1:$LocalHttpPort (no router ports required)" }

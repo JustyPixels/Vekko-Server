@@ -7,7 +7,7 @@
         Referrer-Policy "no-referrer"
     }
 
-    reverse_proxy vox-server:8080 {
+    reverse_proxy vekko-server:8080 {
         header_up X-Real-IP {remote_host}
     }
 }

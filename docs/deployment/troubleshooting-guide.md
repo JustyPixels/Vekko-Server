@@ -13,7 +13,7 @@
 ## 3. Emails / Verification Codes Not Arriving
 - **Symptom:** Registration succeeds but no 6-digit email arrives.
 - **Fix:**
-  - Check `docker compose logs vox-server` for `lettre` SMTP errors.
+  - Check `docker compose logs vekko-server` for `lettre` SMTP errors.
   - Verify `VOX_SMTP_PORT` matches `VOX_SMTP_ENCRYPTION` (`587` = `starttls`, `465` = `tls`).
   - Test delivery as a server admin via `POST /api/v1/admin/smtp/test`.
 
@@ -33,4 +33,4 @@
 
 ## 6. Inspecting Desktop & Server Logs
 - **Desktop Logs:** Open `Settings -> Diagnostics` in Vekko Chat to view the exact local log directory path (`%LOCALAPPDATA%\org.voxchat.desktop\logs` on Windows).
-- **Server Logs:** Run `docker compose logs -f vox-server` (JSON-formatted via `tracing`, with secrets and message bodies redacted).
+- **Server Logs:** Run `docker compose logs -f vekko-server` (JSON-formatted via `tracing`, with secrets and message bodies redacted).

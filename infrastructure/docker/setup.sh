@@ -29,6 +29,7 @@ SMTP_FROM="noreply@localhost"
 ENABLE_VOICE="true"
 SFU_BACKEND="vox_str0m"
 SFU_PUBLIC_IP=""
+SFU_PORT=""
 EXPERIMENTAL="false"
 PORT_EXPLICIT="false"
 MAX_UPLOAD_MB="25"
@@ -53,7 +54,8 @@ Options:
   --smtp-mode <mode>    mailpit | custom
   --voice <true|false>  Include SFU + Coturn voice/video stack (default: true)
   --sfu <backend>       vox_str0m (embedded)
-  --experimental        Isolate containers/volumes/ports (vox-exp-*) for side-by-side testing
+  --sfu-port <port>     UDP media port (7884, or 7894 for an isolated stack)
+  --experimental        Isolate containers/volumes/ports (vekko-test-*) for side-by-side testing
   --max-upload-mb <n>   Max attachment size in MiB (default: 25)
   --no-start            Generate files without running docker compose up
   --dry-run             Same as --no-start
@@ -73,6 +75,7 @@ while [[ $# -gt 0 ]]; do
     --smtp-mode) SMTP_MODE="${2:-}"; shift 2 ;;
     --voice) ENABLE_VOICE="${2:-true}"; shift 2 ;;
     --sfu) [[ "${2:-}" == "vox_str0m" ]] || { echo "Only vox_str0m is supported" >&2; exit 1; }; shift 2 ;;
+    --sfu-port) SFU_PORT="${2:-}"; shift 2 ;;
     --experimental) EXPERIMENTAL="true"; shift ;;
     --max-upload-mb) MAX_UPLOAD_MB="${2:-25}"; shift 2 ;;
     --no-start) NO_START="true"; shift ;;
@@ -322,8 +325,9 @@ fi
 MAX_UPLOAD_BYTES=$(( MAX_UPLOAD_MB * 1024 * 1024 ))
 
 if [[ "$EXPERIMENTAL" == "true" ]]; then
-  PROJECT_NAME="vox-exp"
-  CONTAINER_PREFIX="vox-exp"
+  SFU_PORT="${SFU_PORT:-7894}"
+  PROJECT_NAME="vekko-test"
+  CONTAINER_PREFIX="vekko-test"
   NET_NAME="vox_exp_internal"
   DB_NAME="vox_exp"
   VOL_PG="vox_exp_pgdata"
@@ -339,8 +343,8 @@ if [[ "$EXPERIMENTAL" == "true" ]]; then
     warn "Mode 1 binds host ports 80/443, which collides with a running production Vekko server. Consider Mode 2/3/4/5 for side-by-side testing."
   fi
 else
-  PROJECT_NAME="vox"
-  CONTAINER_PREFIX="vox"
+  PROJECT_NAME="vekko"
+  CONTAINER_PREFIX="vekko"
   NET_NAME="vox_internal"
   DB_NAME="vox"
   VOL_PG="vox_pgdata"
@@ -351,6 +355,8 @@ else
   MAILPIT_UI_PORT="8025"
 fi
 
+SFU_PORT="${SFU_PORT:-7884}"
+if ! [[ "$SFU_PORT" =~ ^[1-9][0-9]{0,4}$ ]] || (( SFU_PORT > 65535 )); then echo "Invalid SFU UDP port" >&2; exit 1; fi
 # Generate strong cryptographic secrets
 POSTGRES_PASSWORD="$(gen_hex32)"
 VOX_JWT_ED25519_SEED="$(gen_b64_32)"
@@ -416,7 +422,7 @@ if [[ "$MODE" == "1" ]]; then
     }
 
 
-    reverse_proxy vox-server:8080 {
+    reverse_proxy vekko-server:8080 {
         header_up X-Real-IP {remote_host}
     }
 }
@@ -436,7 +442,7 @@ elif [[ "$MODE" == "2" ]]; then
     }
 
 
-    reverse_proxy vox-server:8080 {
+    reverse_proxy vekko-server:8080 {
         header_up X-Real-IP {remote_host}
     }
 }
@@ -453,7 +459,7 @@ elif [[ "$MODE" == "3" ]]; then
     }
 
 
-    reverse_proxy vox-server:8080
+    reverse_proxy vekko-server:8080
 }
 EOF
 fi
@@ -490,7 +496,7 @@ VOX_TURN_URLS=${VOX_TURN_URLS}
 VOX_TURN_STATIC_SECRET=${VOX_TURN_STATIC_SECRET}
 
 VOX_SFU_BACKEND=${SFU_BACKEND}
-VOX_SFU_UDP_PORT=7884
+VOX_SFU_UDP_PORT=${SFU_PORT}
 VOX_SFU_PUBLIC_IP=${SFU_PUBLIC_IP}
 
 
@@ -533,7 +539,7 @@ services:
       timeout: 5s
       retries: 5
 
-  vox-server:
+  vekko-server:
     build:
       context: ../..
       dockerfile: infrastructure/docker/Dockerfile.server
@@ -636,7 +642,7 @@ if [[ "$MODE" == "1" ]]; then
     container_name: ${CONTAINER_PREFIX}-caddy
     restart: unless-stopped
     depends_on:
-      - vox-server
+      - vekko-server
     ports:
       - "80:80"
       - "443:443"
@@ -657,7 +663,7 @@ elif [[ "$MODE" == "2" ]]; then
     container_name: ${CONTAINER_PREFIX}-caddy
     restart: unless-stopped
     depends_on:
-      - vox-server
+      - vekko-server
     ports:
       - "${CUSTOM_PORT}:${CUSTOM_PORT}"
     environment:
@@ -678,7 +684,7 @@ elif [[ "$MODE" == "3" ]]; then
     container_name: ${CONTAINER_PREFIX}-caddy
     restart: unless-stopped
     depends_on:
-      - vox-server
+      - vekko-server
     volumes:
       - ./Caddyfile.generated:/etc/caddy/Caddyfile:ro
     networks:
@@ -716,14 +722,14 @@ echo ""
 say "==================== Setup Summary ===================="
 echo "  Mode:           $MODE"
 echo "  SFU Backend:    $SFU_BACKEND"
-[[ "$EXPERIMENTAL" == "true" ]] && echo "  Isolation:      experimental (vox-exp-*)"
+[[ "$EXPERIMENTAL" == "true" ]] && echo "  Isolation:      experimental (vekko-test-*)"
 echo "  Desktop URL:    $VOX_PUBLIC_URL"
 [[ "$SMTP_MODE" == "mailpit" ]] && echo "  Mailpit Inbox:  http://127.0.0.1:${MAILPIT_UI_PORT}  (6-digit signup codes)"
 case "$MODE" in
-  1) echo "  Firewall Ports: 80/tcp, 443/tcp, 7884/udp (vox_str0m)" ;;
-  2) echo "  Firewall Ports: ${CUSTOM_PORT}/tcp, 7884/udp (vox_str0m)" ;;
+  1) echo "  Firewall Ports: 80/tcp, 443/tcp, ${SFU_PORT}/udp (vox_str0m)" ;;
+  2) echo "  Firewall Ports: ${CUSTOM_PORT}/tcp, ${SFU_PORT}/udp (vox_str0m)" ;;
   3) echo "  Cloudflare UI:  Point Public Hostname '${DOMAIN}' -> HTTP service 'http://caddy:8088'"
-     echo "  Optional UDP:   7884/udp (vox_str0m) for direct SFU voice/video" ;;
+     echo "  Optional UDP:   ${SFU_PORT}/udp (vox_str0m) for direct SFU voice/video" ;;
   4) echo "  Tailscale Cmds: tailscale serve --bg --https=443 http://127.0.0.1:${LOCAL_HTTP_PORT}" ;;
   5) echo "  Local Access:   http://127.0.0.1:${LOCAL_HTTP_PORT} (no router ports required)" ;;
 esac
@@ -752,5 +758,5 @@ if [[ "$start_ans" =~ ^[Yy] ]]; then
   if [[ "$MODE" == "4" ]] && command -v tailscale >/dev/null 2>&1; then
     tailscale serve --bg --https=443 "http://127.0.0.1:${LOCAL_HTTP_PORT}" || true
   fi
-  ok "Vekko Server is starting! Check readiness: docker compose ps && docker compose logs -f vox-server"
+  ok "Vekko Server is starting! Check readiness: docker compose ps && docker compose logs -f vekko-server"
 fi

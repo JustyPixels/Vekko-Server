@@ -35,10 +35,10 @@ chmod 600 "$BACKUP_DIR/env.backup"
 
 ## 2. Restoring onto a Clean Server
 
-1. Stop `vox-server` so no writes occur during restore:
+1. Stop `vekko-server` so no writes occur during restore:
    ```bash
    cd infrastructure/docker
-   docker compose stop vox-server
+   docker compose stop vekko-server
    ```
 
 2. Ensure PostgreSQL is running and clean, then restore the database dump:

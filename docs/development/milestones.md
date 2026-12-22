@@ -1,5 +1,9 @@
 # Vekko Chat Milestones & Acceptance Criteria
 
+## 0.4.6 · Main release
+
+Use main for desktop and server. Verify direct screen capture, isolated native audio, a matching UDP mapping, and both release checksums. See [deployment guidance](../deployment/str0m-upgrade.md). Test 1080p60 and 4K60 on the intended hardware before promising sustained frame rates.
+
 ## Embedded media and Windows call reliability · 0.4.6-experimental.2
 
 Check both directions of audio and video, the screen picker, reconnect and taskbar controls. Verify generated Compose ports, migration and backup restoration before a stable release. See [upgrade steps](../deployment/str0m-upgrade.md).

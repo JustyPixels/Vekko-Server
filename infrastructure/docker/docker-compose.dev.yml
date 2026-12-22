@@ -3,7 +3,7 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: vox-dev-postgres
+    container_name: vekko-dev-postgres
     restart: unless-stopped
     ports:
       - "127.0.0.1:5432:5432"
@@ -21,7 +21,7 @@ services:
 
   coturn:
     image: coturn/coturn:4.6-alpine
-    container_name: vox-dev-coturn
+    container_name: vekko-dev-coturn
     profiles: ["voice"]
     restart: unless-stopped
     ports:

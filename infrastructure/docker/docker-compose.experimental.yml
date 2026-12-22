@@ -1,10 +1,10 @@
 # Vekko Chat Experimental Stack (Embedded str0m SFU — isolated from production)
-# Ports: 8444/tcp (HTTPS/WSS), 7884/udp (Vekko str0m SFU media)
+# Ports: 8444/tcp (HTTPS/WSS), 7894/udp (Vekko str0m SFU media)
 
 services:
   postgres-exp:
     image: postgres:17-alpine
-    container_name: vox-exp-postgres
+    container_name: vekko-test-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-vox_exp}
@@ -20,17 +20,17 @@ services:
       timeout: 5s
       retries: 5
 
-  vox-server-exp:
+  vekko-server-exp:
     build:
       context: ../..
       dockerfile: infrastructure/docker/Dockerfile.server
-    container_name: vox-exp-server
+    container_name: vekko-test-server
     restart: unless-stopped
     depends_on:
       postgres-exp:
         condition: service_healthy
     ports:
-      - "${VOX_SFU_UDP_PORT:-7884}:${VOX_SFU_UDP_PORT:-7884}/udp"
+      - "${VOX_SFU_UDP_PORT:-7894}:${VOX_SFU_UDP_PORT:-7894}/udp"
     environment:
       VOX_BIND_ADDR: 0.0.0.0:8080
       VOX_SERVER_NAME: ${VOX_SERVER_NAME:-Vekko Chat Experimental (str0m SFU)}
@@ -44,7 +44,7 @@ services:
       VOX_REGISTRATION_ENABLED: ${VOX_REGISTRATION_ENABLED:-true}
       VOX_ATTACHMENTS_DIR: /data/attachments
       VOX_SFU_BACKEND: vox_str0m
-      VOX_SFU_UDP_PORT: ${VOX_SFU_UDP_PORT:-7884}
+      VOX_SFU_UDP_PORT: ${VOX_SFU_UDP_PORT:-7894}
       VOX_SFU_PUBLIC_IP: ${VOX_SFU_PUBLIC_IP:-}
       VOX_P2P_ALLOWED: ${VOX_P2P_ALLOWED:-true}
     volumes:
@@ -54,10 +54,10 @@ services:
 
   caddy-exp:
     image: caddy:2-alpine
-    container_name: vox-exp-caddy
+    container_name: vekko-test-caddy
     restart: unless-stopped
     depends_on:
-      - vox-server-exp
+      - vekko-server-exp
     ports:
       - "8444:443"
     environment:
