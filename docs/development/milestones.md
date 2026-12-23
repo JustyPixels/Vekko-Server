@@ -1,5 +1,9 @@
 # Vekko Chat Milestones & Acceptance Criteria
 
+## 0.4.8 · Inline GIFs
+
+Pair with Chat 0.4.8. Verify that Embed Links is granted for channels that should show GIF previews. Existing messages retain their stored permission unless an administrator explicitly changes it. No schema changes.
+
 ## Server reliability · GIF setup and history
 
 Test normal, isolated and custom-port Compose generation with both setup scripts. Confirm authenticated GIF search and trending return playable provider links. Verify a non-admin member can reload sent messages when history is granted, and respect explicit channel denials. No automatic permission migration.

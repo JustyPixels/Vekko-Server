@@ -1,8 +1,8 @@
 # Moving to embedded str0m
 
-## Main release 0.4.7
+## Main release 0.4.8
 
-Use the [server release](https://github.com/JustyPixels/Vekko-Server/releases/tag/v0.4.7) with [Vekko Chat](https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.7). Both now ship from main. Keep the same HTTPS hostname and port. To reuse an existing UDP forwarding rule, use `--sfu-port 7882` (Bash) or `-SfuPort 7882` (PowerShell), substituting your current media port. Stop the old media service before starting the new one. The default is 7884 for fresh installs. The optional isolated setup uses 7894 and does not require another branch.
+Use the [server release](https://github.com/JustyPixels/Vekko-Server/releases/tag/v0.4.8) with [Vekko Chat](https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.8). Both now ship from main. Keep the same HTTPS hostname and port. To reuse an existing UDP forwarding rule, use `--sfu-port 7882` (Bash) or `-SfuPort 7882` (PowerShell), substituting your current media port. Stop the old media service before starting the new one. The default is 7884 for fresh installs. The optional isolated setup uses 7894 and does not require another branch.
 
 New setup projects use **vekko** and **vekko-test**. The Compose service is **vekko-server**. Existing database roles, VOX_ settings and protocol names remain compatible. Changing project names changes the volume prefix. Pin existing PostgreSQL, attachments and Caddy volumes with external names or preserve the original project name. Never run two databases against one volume. Back up before migration and check the resolved volumes using docker compose config --volumes.
 

@@ -1,5 +1,9 @@
 # Vekko Chat Development Roadmap
 
+## 0.4.8 · Inline GIFs
+
+Pair with Chat 0.4.8. Verify that Embed Links is granted for channels that should show GIF previews. Existing messages retain their stored permission unless an administrator explicitly changes it. No schema changes.
+
 ## Server reliability · GIF setup and history
 
 Compose and both setup scripts forward VOX_GIPHY_API_KEY and VOX_KLIPY_API_KEY from the deployment .env. Keep provider keys on the server. For older generated configurations, add both mappings from the current Compose template and recreate the server service. Do not print resolved secrets. If messages disappear on channel reentry, check Read Message History for the member role and channel overrides before changing permissions.
