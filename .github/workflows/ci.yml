@@ -26,10 +26,12 @@ jobs:
         run: |
           bash setup.sh --mode 5 --smtp-mode mailpit --sfu-port 17884 --dry-run
           grep -qx 'VOX_SFU_UDP_PORT=17884' .env
+          grep -q '^      VOX_GIPHY_API_KEY:' docker-compose.generated.yml
           docker compose config --services | grep -qx vekko-server
           docker compose config | grep -q 'target: 17884'
           pwsh -NoProfile -File setup.ps1 -Mode 5 -SmtpMode mailpit -Experimental -DryRun
           grep -qx 'COMPOSE_PROJECT_NAME=vekko-test' .env
+          grep -q '^      VOX_KLIPY_API_KEY:' docker-compose.generated.yml
           docker compose config | grep -q 'target: 7894'
       - uses: dtolnay/rust-toolchain@stable
         with:

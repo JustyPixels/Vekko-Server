@@ -47,6 +47,8 @@ services:
       VOX_SFU_UDP_PORT: ${VOX_SFU_UDP_PORT:-7894}
       VOX_SFU_PUBLIC_IP: ${VOX_SFU_PUBLIC_IP:-}
       VOX_P2P_ALLOWED: ${VOX_P2P_ALLOWED:-true}
+      VOX_KLIPY_API_KEY: ${VOX_KLIPY_API_KEY:-}
+      VOX_GIPHY_API_KEY: ${VOX_GIPHY_API_KEY:-}
     volumes:
       - vox_exp_attachments:/data/attachments
     networks:

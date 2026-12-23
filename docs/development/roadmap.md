@@ -1,5 +1,9 @@
 # Vekko Chat Development Roadmap
 
+## Server reliability · GIF setup and history
+
+Compose and both setup scripts forward VOX_GIPHY_API_KEY and VOX_KLIPY_API_KEY from the deployment .env. Keep provider keys on the server. For older generated configurations, add both mappings from the current Compose template and recreate the server service. Do not print resolved secrets. If messages disappear on channel reentry, check Read Message History for the member role and channel overrides before changing permissions.
+
 ## 0.4.6 · Main release
 
 Use main for desktop and server. Verify direct screen capture, isolated native audio, a matching UDP mapping, and both release checksums. See [deployment guidance](../deployment/str0m-upgrade.md). Test 1080p60 and 4K60 on the intended hardware before promising sustained frame rates.

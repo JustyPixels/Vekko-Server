@@ -1,5 +1,9 @@
 # Vekko Chat Milestones & Acceptance Criteria
 
+## Server reliability · GIF setup and history
+
+Test normal, isolated and custom-port Compose generation with both setup scripts. Confirm authenticated GIF search and trending return playable provider links. Verify a non-admin member can reload sent messages when history is granted, and respect explicit channel denials. No automatic permission migration.
+
 ## 0.4.6 · Main release
 
 Use main for desktop and server. Verify direct screen capture, isolated native audio, a matching UDP mapping, and both release checksums. See [deployment guidance](../deployment/str0m-upgrade.md). Test 1080p60 and 4K60 on the intended hardware before promising sustained frame rates.

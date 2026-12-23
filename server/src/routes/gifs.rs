@@ -120,11 +120,9 @@ async fn fetch_klipy(
         }
     }
 
-    let resp = client
-        .get(url)
-        .send()
-        .await
-        .map_err(|e| AppError::BadRequest(format!("GIF search upstream error: {e}")))?;
+    let resp = client.get(url).send().await.map_err(|e| {
+        AppError::BadRequest(format!("GIF search upstream error: {}", e.without_url()))
+    })?;
     if !resp.status().is_success() {
         return Err(AppError::BadRequest(format!(
             "GIF provider returned status {}",
@@ -132,10 +130,9 @@ async fn fetch_klipy(
         )));
     }
 
-    let json: serde_json::Value = resp
-        .json()
-        .await
-        .map_err(|e| AppError::BadRequest(format!("Invalid GIF JSON response: {e}")))?;
+    let json: serde_json::Value = resp.json().await.map_err(|e| {
+        AppError::BadRequest(format!("Invalid GIF JSON response: {}", e.without_url()))
+    })?;
 
     let raw_items = json
         .get("data")
@@ -229,11 +226,9 @@ async fn fetch_giphy(
         }
     }
 
-    let resp = client
-        .get(url)
-        .send()
-        .await
-        .map_err(|e| AppError::BadRequest(format!("GIF search upstream error: {e}")))?;
+    let resp = client.get(url).send().await.map_err(|e| {
+        AppError::BadRequest(format!("GIF search upstream error: {}", e.without_url()))
+    })?;
     if !resp.status().is_success() {
         return Err(AppError::BadRequest(format!(
             "GIF provider returned status {}",
@@ -241,10 +236,9 @@ async fn fetch_giphy(
         )));
     }
 
-    let json: serde_json::Value = resp
-        .json()
-        .await
-        .map_err(|e| AppError::BadRequest(format!("Invalid GIF JSON response: {e}")))?;
+    let json: serde_json::Value = resp.json().await.map_err(|e| {
+        AppError::BadRequest(format!("Invalid GIF JSON response: {}", e.without_url()))
+    })?;
 
     let raw_items = json
         .get("data")

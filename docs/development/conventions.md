@@ -59,3 +59,7 @@ A feature is **Done** only when:
 3. Unit + integration tests are written and passing.
 4. Formatting, linting, typechecking, and full builds pass.
 5. Documentation and `roadmap.md`/`milestones.md` reflect the actual state.
+
+## Paired releases
+
+After each update, publish matching Vekko Chat and Vekko Server releases from main unless the maintainer explicitly asks to skip publication. Verify the release tags, download links and SHA-256 checksums for both repositories.

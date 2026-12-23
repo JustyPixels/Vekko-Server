@@ -5,7 +5,7 @@
   <p>
     <a href="https://justypixels.github.io/Vekko-Chat/"><img src="https://img.shields.io/badge/Website-justypixels.github.io%2FVekko--Chat-494cd1?style=for-the-badge" alt="Website" /></a>
     <a href="https://github.com/JustyPixels/Vekko-Chat"><img src="https://img.shields.io/badge/Desktop_Client-JustyPixels%2FVekko--Chat-0f172a?style=for-the-badge&logo=github" alt="Vekko Chat" /></a>
-    <a href="https://github.com/JustyPixels/Vekko-Server/releases/tag/v0.4.6"><img src="https://img.shields.io/badge/Release-v0.4.6-494cd1?style=for-the-badge" alt="Release v0.4.6" /></a>
+    <a href="https://github.com/JustyPixels/Vekko-Server/releases/tag/v0.4.7"><img src="https://img.shields.io/badge/Release-v0.4.7-494cd1?style=for-the-badge" alt="Release v0.4.7" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-494cd1?style=for-the-badge" alt="MIT License" /></a>
     <a href="https://ko-fi.com/justypixels"><img src="https://img.shields.io/badge/Support-Ko--fi-ff5e5b?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi" /></a>
   </p>
@@ -15,7 +15,7 @@
 
 ## Embedded str0m on main
 
-Download [Vekko Chat for Windows](https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.6) and [Vekko Server](https://github.com/JustyPixels/Vekko-Server/releases/tag/v0.4.6) together. Both ship from main. The old experimental branch is inactive. [Read the upgrade steps](docs/deployment/str0m-upgrade.md) before replacing a stack.
+Download [Vekko Chat for Windows](https://github.com/JustyPixels/Vekko-Chat/releases/tag/v0.4.7) and [Vekko Server](https://github.com/JustyPixels/Vekko-Server/releases/tag/v0.4.7) together. Both ship from main. The old experimental branch is inactive. [Read the upgrade steps](docs/deployment/str0m-upgrade.md) before replacing a stack.
 
 For games, choose **Open system picker** in the screen share dialog to send a browser capture track directly to WebRTC where supported. Choose an application in Vekko for Windows process audio. 1080p60 and 4K60 are targets. Actual output depends on capture support, encoding, bandwidth and receiver performance.
 
